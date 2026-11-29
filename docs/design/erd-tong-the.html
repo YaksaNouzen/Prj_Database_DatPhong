@@ -165,7 +165,7 @@
   <header class="topbar">
     <div>
       <h1 class="brand-title">ERD TỔNG THỂ — KHÁCH HÀNG → LƯỢT → ĐƠN → CHẶNG → HÓA ĐƠN → THANH TOÁN</h1>
-      <div class="brand-sub">28 bảng vật lý (mỗi bảng 1 lần) + 2 View tổng hợp · Bố cục theo đúng luồng nghiệp vụ chính từ trái sang phải</div>
+      <div class="brand-sub">29 bảng vật lý (mỗi bảng 1 lần) + 2 View tổng hợp · Bố cục theo đúng luồng nghiệp vụ chính từ trái sang phải</div>
     </div>
     <div class="flow-tabs" id="flow-tabs" role="tablist">
       <button type="button" class="tab-btn active" data-flow="all">Toàn bộ ERD</button>
@@ -180,8 +180,8 @@
 
   <div class="subbar">
     <div class="owner-filters" id="owner-filters">
-      <button type="button" class="chip active" data-owner="ALL">Tất cả (30)</button>
-      <button type="button" class="chip" data-owner="TV1"><span class="dot" style="background:var(--tv1)"></span>TV1 Khách hàng (3)</button>
+      <button type="button" class="chip active" data-owner="ALL">Tất cả (31)</button>
+      <button type="button" class="chip" data-owner="TV1"><span class="dot" style="background:var(--tv1)"></span>TV1 Khách hàng (4)</button>
       <button type="button" class="chip" data-owner="TV2"><span class="dot" style="background:var(--tv2)"></span>TV2 Lễ tân (5)</button>
       <button type="button" class="chip" data-owner="TV3"><span class="dot" style="background:var(--tv3)"></span>TV3 Vận hành (7)</button>
       <button type="button" class="chip" data-owner="TV4"><span class="dot" style="background:var(--tv4)"></span>TV4 Thu ngân (9)</button>
@@ -285,7 +285,7 @@ const NODES = [
     note: 'Do TV5 chủ trì (xuất hiện 1 lần). KHÔNG lưu 1 trạng thái trống/đặt tĩnh cho mọi ngày; khả dụng tổng hợp động qua VIEW LICH_PHONG.' },
   { id: 'LICH_PHONG', owner: 'VIEW', type: '<<VIEW>> Tổng hợp', x: 370, y: 1085, w: 260,
     cols: [['VW','ma_phong'],['VW','nguon_chan'],['VW','ma_tham_chieu'],['VW','tu_ngay / den_ngay'],['VW','het_han_30p'],['VW','trang_thai_hieu_luc']],
-    note: 'ĐIỂM SỬA #1: VIEW tổng hợp từ 4 nguồn thật: (1) LUOT_GIU_PHONG đang hạn 30p, (2) DON_DAT_PHONG đã xác nhận trước check-in, (3) CHANG_LUU_TRU đang mở (DANG_O — gia hạn chỉ mở & chặn từ thời điểm bắt đầu kỳ gia hạn), (4) VAN_HANH_PHONG (BAO_TRI).' },
+    note: 'VIEW tổng hợp từ 4 nguồn thật: (1) LUOT_GIU_PHONG đang hạn 30p, (2) DON_DAT_PHONG đã xác nhận trước check-in, (3) CHANG_LUU_TRU đang mở (DANG_O), (4) VAN_HANH_PHONG (BAO_TRI và phiếu BAN_GIAO khi khách mua gói đổi A -> C: ngừng chặn A, chặn C phần kỳ còn lại; A chỉ giao lại sau khi dọn xong).' },
 
   // === COL 3 (x=715): ③ ĐƠN ĐẶT PHÒNG + Cọc + Bồi thường ===
   { id: 'DON_DAT_PHONG', owner: 'TV2', type: 'Bảng vật lý · Trục chính ③', x: 715, y: 78, w: 270, spine: true,
@@ -297,9 +297,12 @@ const NODES = [
   { id: 'XU_LY_COC', owner: 'TV4', type: 'Bảng vật lý', x: 715, y: 665, w: 270,
     cols: [['PK','ma_xu_ly'],['FK','ma_coc'],['','loai_xu_ly (CAN/HOAN/GIU)'],['','so_tien'],['FK','ma_hoa_don_phong'],['FK','ma_hoa_don_tong'],['FK','ma_nhan_vien']],
     note: 'ĐIỂM SỬA #4: Khi loai_xu_ly = CAN, cặp (ma_hoa_don_tong, ma_hoa_don_phong) trỏ tới CHI_TIET_HOA_DON_TONG. Cho phép tất toán chỉ bằng cấn cọc mà không cần tạo KHOAN_THU.' },
-  { id: 'BOI_THUONG_VOUCHER', owner: 'TV5', type: 'Bảng vật lý', x: 715, y: 950, w: 270,
+  { id: 'BOI_THUONG_VOUCHER', owner: 'TV5', type: 'Bảng vật lý', x: 715, y: 925, w: 270,
     cols: [['PK','ma_boi_thuong'],['FK','ma_su_co'],['FK','ma_don'],['FK','ma_nv_duyet'],['','loai_bt / gia_tri'],['','trang_thai_duyet']],
     note: 'Quản lý (TV5) quyết định phương án xử lý sự cố và duyệt voucher/bồi thường khi lỗi thuộc khách sạn (UC26, BR29, BR36).' },
+  { id: 'PHAN_HOI', owner: 'TV1', type: 'Bảng vật lý (TV1 gửi / TV5 xử lý)', x: 715, y: 1110, w: 270,
+    cols: [['PK','ma_phan_hoi'],['FK','ma_luot'],['FK','ma_don (NULLABLE)'],['FK','ma_nv_xu_ly (TV5)'],['','diem_dg / noi_dung'],['','ket_qua_xu_ly'],['','trang_thai / tg_gui']],
+    note: 'ĐIỂM MỚI: Khách gửi phản hồi/đánh giá gắn bắt buộc với LUOT_LUU_TRU (1,1 — 0,N) và tùy chọn ghi DON_DAT_PHONG cụ thể (0,1 — 0,N) nếu xác định được phòng có vấn đề. TV1 phụ trách khách gửi, TV5 phụ trách tiếp nhận và xử lý qua ma_nv_xu_ly.' },
 
   // === COL 4 (x=1070): ④ CHẶNG LƯU TRÚ + Vận hành + Sự cố + Phát sinh + Kho ===
   { id: 'CHANG_LUU_TRU', owner: 'TV2', type: 'Bảng vật lý · Trục chính ④', x: 1070, y: 78, w: 270, spine: true,
@@ -308,13 +311,13 @@ const NODES = [
   { id: 'PHAT_SINH_CHANG', owner: 'TV3', type: 'Bảng vật lý', x: 1070, y: 385, w: 270,
     cols: [['PK','ma_phat_sinh'],['FK','ma_chang'],['FK','ma_nhan_vien'],['FK','ma_dich_vu (NULL)'],['FK,UK','ma_dong_kho (NULL)'],['','so_luong / don_gia_chot'],['','tinh_phi / trang_thai']],
     note: 'ĐIỂM SỬA #5: Đúng 1 nguồn (ma_dich_vu XOR ma_dong_kho). Chỉ phát sinh tinh_phi = 1 & đã xác nhận mới liên kết 1..1 -> 0..1 sang CHI_TIET_HOA_DON (tính đúng 1 lần).' },
-  { id: 'VAN_HANH_PHONG', owner: 'TV3', type: 'Bảng vật lý', x: 1070, y: 650, w: 270,
-    cols: [['PK','ma_phieu_vh'],['FK','ma_phong'],['FK','ma_chang'],['FK','ma_su_co'],['FK','ma_nhan_vien'],['','loai_phieu (DON/BAO_TRI)'],['','tu_ngay / den_ngay'],['','trang_thai']],
-    note: 'Nguồn chặn lịch #4 (BAO_TRI) và điều kiện sẵn sàng giao phòng (DON_PHONG sinh ra ở bước 3 check-out hoặc chuyển phòng).' },
-  { id: 'SU_CO_PHONG', owner: 'TV3', type: 'Bảng vật lý', x: 1070, y: 925, w: 270,
+  { id: 'VAN_HANH_PHONG', owner: 'TV3', type: 'Bảng vật lý', x: 1070, y: 640, w: 270,
+    cols: [['PK','ma_phieu_vh'],['FK','ma_phong'],['FK','ma_phong_dich (NULL)'],['FK','ma_chang'],['FK','ma_su_co (NULL)'],['FK','ma_nhan_vien'],['','loai_phieu (DON/BT/BAN_GIAO)'],['','tu_ngay / den_ngay'],['','trang_thai']],
+    note: 'Nguồn chặn lịch #4 (BAO_TRI và phiếu BAN_GIAO) cho VIEW LICH_PHONG. Khi khách mua gói đổi phòng A -> C: giữ nguyên CHANG_LUU_TRU & HOA_DON_PHONG, lập phiếu BAN_GIAO (ma_phong=A, ma_phong_dich=C) để LICH_PHONG hết chặn A và chặn C phần kỳ còn lại; giao dọn A lúc chuyển (chỉ giao lại A sau khi dọn xong), giao dọn C lúc trả phòng; nếu có sự cố lập thêm SU_CO_PHONG.' },
+  { id: 'SU_CO_PHONG', owner: 'TV3', type: 'Bảng vật lý', x: 1070, y: 940, w: 270,
     cols: [['PK','ma_su_co'],['FK','ma_phong'],['FK','ma_chang'],['FK','ma_nv_ghi_nhan'],['','mo_ta / muc_do'],['','trang_thai_su_co'],['','thoi_diem_ghi_nhan']],
     note: 'ĐIỂM SỬA #2: Thống nhất tên SU_CO_PHONG do TV3 chủ trì. Vận hành ghi sự cố -> Lễ tân đổi phòng -> TV5 duyệt BOI_THUONG_VOUCHER.' },
-  { id: 'CHUNG_TU_KHO', owner: 'TV3', type: 'Bảng vật lý', x: 1070, y: 1165, w: 270,
+  { id: 'CHUNG_TU_KHO', owner: 'TV3', type: 'Bảng vật lý', x: 1070, y: 1185, w: 270,
     cols: [['PK','ma_chung_tu'],['FK','ma_nhan_vien'],['','loai_chung_tu (NHAP/XUAT)'],['','ly_do / can_cu'],['','trang_thai / tg_lap']],
     note: 'Chứng từ nhập/xuất kho (UC12, BR12). Ghi nhận cả vật tư nội bộ dọn phòng lẫn vật tư xuất bán tính phí.' },
 
@@ -347,10 +350,10 @@ const NODES = [
     note: 'Thực thể yếu (khung đôi) liệt kê các HOA_DON_PHONG được gom thanh toán hoặc cấn cọc trong HOA_DON_TONG.' },
   { id: 'KHOAN_THU', owner: 'TV4', type: 'Bảng vật lý', x: 1780, y: 430, w: 300,
     cols: [['PK','ma_thu'],['FK','ma_luot'],['','loai_thu (BO_SUNG/TRON_GOI)'],['','so_tien / phuong_thuc'],['UK','ma_giao_dich'],['','thoi_diem_thu'],['FK','ma_nhan_vien']],
-    note: 'ĐIỂM SỬA #3: Lưu cả lần thu bổ sung cuối kỳ lẫn khoản đã trả trước mua gói (loai_thu = THANH_TOAN_TRON_GOI). Mỗi khoản thu chỉ tính đúng 1 lần trong báo cáo doanh thu TV5 (BR17).' },
+    note: 'Lưu cả lần thu bổ sung cuối kỳ lẫn khoản trả trước mua gói (loai_thu = THANH_TOAN_TRON_GOI). Quan hệ 1,1 — 0,N sang PHAN_BO_THU cho phép khoản trả trước chưa phân bổ ngay khi thu; thu ngân phân bổ sau khi có HOA_DON_PHONG. Mỗi khoản thu chỉ tính 1 lần trong báo cáo TV5 (BR17).' },
   { id: 'PHAN_BO_THU', owner: 'TV4', type: 'Bảng vật lý', x: 1780, y: 655, w: 300,
     cols: [['PK','ma_phan_bo'],['FK,UQ1','ma_thu'],['FK,UQ1','ma_hoa_don_phong'],['','loai_pb (TRUC_TIEP/GOI)'],['','so_tien_phan_bo'],['UQ1','UNIQUE(ma_thu, ma_hd_phong)']],
-    note: 'ĐIỂM SỬA #2 & #3: Khóa ghép UNIQUE(ma_thu, ma_hoa_don_phong) — KHÔNG phải hai UNIQUE riêng! Một khoản thu (gồm cả Thanh toán trọn gói) phân bổ được cho nhiều hóa đơn phòng, và một hóa đơn phòng nhận được nhiều lần thu; mỗi cặp chỉ có 1 dòng.' },
+    note: 'Khóa ghép UNIQUE(ma_thu, ma_hoa_don_phong) và quan hệ 0,N từ KHOAN_THU: khoản trả trước có thể chưa phân bổ ngay; khi có HOA_DON_PHONG thì 1 khoản thu phân bổ được nhiều HĐ và 1 HĐ nhận nhiều lần thu (mỗi cặp tối đa 1 dòng).' },
   { id: 'VAT_TU_DICH_VU', owner: 'VIEW', type: '<<VIEW>> Báo cáo', x: 1780, y: 840, w: 300,
     cols: [['VW','loai_nguon (VT/DV)'],['VW','ma_mat_hang'],['VW','ten_mat_hang'],['VW','tinh_phi / don_gia']],
     note: 'ĐIỂM SỬA #5: VIEW báo cáo tổng hợp (UNION ALL từ VAT_TU và DICH_VU) cho TV5 (UC19), không tạo bảng vật lý trùng lặp.' },
@@ -401,11 +404,12 @@ const EDGES = [
   { id:'ev1', from:'LUOT_GIU_PHONG', to:'LICH_PHONG', sc:'src', dc:'VW', label:'nguon_1_giu_30p', flows:['all','schedule'], isView:true },
   { id:'ev2', from:'DON_DAT_PHONG', to:'LICH_PHONG', sc:'src', dc:'VW', label:'nguon_2_da_xn', flows:['all','schedule'], isView:true },
   { id:'ev3', from:'CHANG_LUU_TRU', to:'LICH_PHONG', sc:'src', dc:'VW', label:'nguon_3_chang_gia_han', flows:['all','schedule'], isView:true },
-  { id:'ev4', from:'VAN_HANH_PHONG', to:'LICH_PHONG', sc:'src', dc:'VW', label:'nguon_4_bao_tri', flows:['all','schedule'], isView:true },
+  { id:'ev4', from:'VAN_HANH_PHONG', to:'LICH_PHONG', sc:'src', dc:'VW', label:'nguon_4_bt_ban_giao', flows:['all','schedule','change'], isView:true },
 
   // TV3 Ops & Incidents
-  { id:'e15', from:'PHONG', to:'VAN_HANH_PHONG', sc:'1,1', dc:'0,N', label:'don_bao_tri', flows:['all','schedule','checkout','audit'] },
-  { id:'e16', from:'CHANG_LUU_TRU', to:'VAN_HANH_PHONG', sc:'0,1', dc:'0,N', label:'giao_don_sau_chot', flows:['all','main','checkout'] },
+  { id:'e15', from:'PHONG', to:'VAN_HANH_PHONG', sc:'1,1', dc:'0,N', label:'don_bt_ban_giao', flows:['all','schedule','change','checkout','audit'] },
+  { id:'e15b', from:'PHONG', to:'VAN_HANH_PHONG', sc:'0,1', dc:'0,N', label:'phong_dich_ban_giao', flows:['all','change','checkout'] },
+  { id:'e16', from:'CHANG_LUU_TRU', to:'VAN_HANH_PHONG', sc:'0,1', dc:'0,N', label:'ban_giao_va_giao_don', flows:['all','main','change','checkout'] },
   { id:'e17', from:'PHONG', to:'SU_CO_PHONG', sc:'1,1', dc:'0,N', label:'su_co_phong', flows:['all','audit'] },
   { id:'e18', from:'CHANG_LUU_TRU', to:'SU_CO_PHONG', sc:'0,1', dc:'0,N', label:'su_co_chang', flows:['all','audit'] },
   { id:'e19', from:'SU_CO_PHONG', to:'VAN_HANH_PHONG', sc:'0,1', dc:'0,N', label:'can_bao_tri', flows:['all','audit'] },
@@ -430,14 +434,17 @@ const EDGES = [
   { id:'e35', from:'XU_LY_COC', to:'CHI_TIET_HOA_DON_TONG', sc:'0,N', dc:'0,1', label:'can_coc_vao', flows:['all','main','checkout'] },
   { id:'e36', from:'LUOT_LUU_TRU', to:'KHOAN_THU', sc:'1,1', dc:'0,N', label:'thu_theo_luot', flows:['all','main','checkout'] },
   { id:'e37', from:'KHOAN_THU', to:'HOA_DON_TONG', sc:'0,1', dc:'0,1', label:'phat_hanh (0..1)', flows:['all','main','checkout'] },
-  { id:'e38', from:'KHOAN_THU', to:'PHAN_BO_THU', sc:'1,1', dc:'1,N', label:'chia_phan_bo', flows:['all','main','checkout'] },
+  { id:'e38', from:'KHOAN_THU', to:'PHAN_BO_THU', sc:'1,1', dc:'0,N', label:'chia_phan_bo', flows:['all','main','checkout'] },
   { id:'e39', from:'HOA_DON_PHONG', to:'PHAN_BO_THU', sc:'1,1', dc:'0,N', label:'duoc_phan_bo', flows:['all','main','checkout'] },
 
   // TV5 Roles, Staff, Audit
   { id:'e40', from:'VAI_TRO_QUYEN', to:'NHAN_VIEN', sc:'1,1', dc:'0,N', label:'phan_quyen', flows:['all','audit'] },
   { id:'e41', from:'NHAN_VIEN', to:'NHAT_KY_KIEM_TOAN', sc:'1,1', dc:'0,N', label:'thuc_hien_audit', flows:['all','audit'] },
   { id:'e42', from:'NHAN_VIEN', to:'DIEU_CHINH_HOA_DON', sc:'1,1', dc:'0,N', label:'duyet_dieu_chinh', flows:['all','audit'] },
-  { id:'e43', from:'NHAN_VIEN', to:'BOI_THUONG_VOUCHER', sc:'1,1', dc:'0,N', label:'duyet_voucher', flows:['all','audit'] }
+  { id:'e43', from:'NHAN_VIEN', to:'BOI_THUONG_VOUCHER', sc:'1,1', dc:'0,N', label:'duyet_voucher', flows:['all','audit'] },
+  { id:'e44', from:'LUOT_LUU_TRU', to:'PHAN_HOI', sc:'1,1', dc:'0,N', label:'gui_phan_hoi', flows:['all','main','audit'] },
+  { id:'e45', from:'DON_DAT_PHONG', to:'PHAN_HOI', sc:'0,1', dc:'0,N', label:'phan_hoi_don', flows:['all','audit'] },
+  { id:'e46', from:'NHAN_VIEN', to:'PHAN_HOI', sc:'0,1', dc:'0,N', label:'tiep_nhan_xu_ly', flows:['all','audit'] }
 ];
 
 const FLOWS = {
@@ -473,21 +480,23 @@ const FLOWS = {
         detail: 'Ngày 05/11 chuyển A sang C: đóng chặng A (ngay_tinh_den=05/11, sinh việc dọn), mở chặng C (05-07/11). Từ đêm 05, C bị chặn còn A được giải phóng sau khi dọn.' },
       { label: 'B4. Gia hạn tại mốc bắt đầu', focus: ['CHANG_LUU_TRU','HOA_DON_PHONG','PHONG','LICH_PHONG'],
         detail: 'Kiểm tra lịch trống, xác nhận và mở chặng GIA_HAN tại thời điểm bắt đầu kỳ gia hạn: chốt chi phí & HĐ kỳ cũ, mở HĐ riêng cho kỳ mới, giữ nguyên đơn, không đòi cọc mới và không tạo việc dọn nếu ở tiếp cùng phòng.' },
-      { label: 'B5. Bảo trì', focus: ['VAN_HANH_PHONG','PHONG','LICH_PHONG'],
-        detail: 'VAN_HANH_PHONG (loai_phieu = BAO_TRI) chặn lịch trong [tu_ngay, den_ngay) và cảnh báo lễ tân nếu đụng lượt giữ/đơn đã đặt.' }
+      { label: 'B5. Bảo trì & Bàn giao đổi phòng gói', focus: ['VAN_HANH_PHONG','CHANG_LUU_TRU','PHONG','LICH_PHONG'],
+        detail: 'VAN_HANH_PHONG cung cấp cả BAO_TRI (chặn lịch sửa chữa) lẫn phiếu BAN_GIAO (khi khách mua gói đổi A -> C giữ nguyên chặng): LICH_PHONG ngừng chặn A, chặn C phần kỳ còn lại, và A chỉ giao lại sau khi hoàn tất phiếu DON_PHONG.' }
     ]
   },
   change: {
     title: 'Luồng 2 · Đổi phòng đa phương án (Khách đồng ý C nhưng C hết chỗ → đề xuất D)',
     desc: 'Mỗi PHUONG_AN_DOI_PHONG lưu trọn bộ nội dung khách đồng ý: hạng phòng, số phòng, kỳ ở mới, giá và thời điểm phản hồi (tránh mơ hồ khi 1 yêu cầu có nhiều phương án khác ngày hoặc khác hạng).',
-    nodes: ['KHACH_HANG','LUOT_LUU_TRU','DON_DAT_PHONG','YEU_CAU_THAY_DOI','PHUONG_AN_DOI_PHONG','HANG_PHONG','LICH_SU_LIEN_HE','PHONG'],
+    nodes: ['KHACH_HANG','LUOT_LUU_TRU','DON_DAT_PHONG','YEU_CAU_THAY_DOI','PHUONG_AN_DOI_PHONG','HANG_PHONG','LICH_SU_LIEN_HE','PHONG','CHANG_LUU_TRU','HOA_DON_PHONG','VAN_HANH_PHONG','SU_CO_PHONG'],
     steps: [
       { label: 'B1. Gửi yêu cầu', focus: ['DON_DAT_PHONG','YEU_CAU_THAY_DOI'],
         detail: 'Khách gửi YEU_CAU_THAY_DOI (đổi ngày/hạng/phòng) hoặc lễ tân mở yêu cầu đổi do sự cố.' },
       { label: 'B2. Phương án #1 (Hạng/Kỳ/Phòng C)', focus: ['YEU_CAU_THAY_DOI','PHUONG_AN_DOI_PHONG','HANG_PHONG','PHONG','LICH_SU_LIEN_HE'],
         detail: 'Lễ tân tạo PHUONG_AN #1 lưu đủ ma_hang_de_xuat, ma_phong_de_xuat = C, ngay_den/di_de_xuat và gia_de_xuat. Khách đồng ý -> chốt phản hồi trên Phương án #1.' },
       { label: 'B3. C hết chỗ → Phương án #2 (Phòng D)', focus: ['YEU_CAU_THAY_DOI','PHUONG_AN_DOI_PHONG','HANG_PHONG','PHONG','LICH_SU_LIEN_HE'],
-        detail: 'Khi áp dụng, C hết chỗ -> Phương án #1 chuyển KHONG_KHA_DUNG; tạo PHUONG_AN #2 (có thể khác phòng D, khác hạng hoặc ngày) với trang_thai_khach = CHO_XAC_NHAN chờ khách xác nhận riêng.' }
+        detail: 'Khi áp dụng, C hết chỗ -> Phương án #1 chuyển KHONG_KHA_DUNG; tạo PHUONG_AN #2 (có thể khác phòng D, khác hạng hoặc ngày) với trang_thai_khach = CHO_XAC_NHAN chờ khách xác nhận riêng.' },
+      { label: 'B4. Đổi phòng gói (A → C) giữ nguyên chặng', focus: ['CHANG_LUU_TRU','HOA_DON_PHONG','PHONG','VAN_HANH_PHONG','LICH_PHONG','SU_CO_PHONG'],
+        detail: 'Khách mua gói đổi từ A sang C: giữ nguyên CHANG_LUU_TRU & HOA_DON_PHONG. Lập phiếu BAN_GIAO (A -> C) để VIEW LICH_PHONG hết chặn A và chặn C cho phần kỳ còn lại; giao dọn A lúc chuyển (A chỉ giao lại sau khi dọn xong), giao dọn C lúc trả phòng; nếu có sự cố lập thêm SU_CO_PHONG.' }
     ]
   },
   checkout: {
@@ -519,14 +528,16 @@ const FLOWS = {
   audit: {
     title: 'Luồng 5 · Sự cố (TV3), Điều chỉnh HĐ (TV4), Phân quyền & Kiểm toán (TV5)',
     desc: 'Mỗi bảng dùng chung chỉ xuất hiện 1 lần: SU_CO_PHONG của TV3, DIEU_CHINH_HOA_DON của TV4, NHAN_VIEN / VAI_TRO_QUYEN / BOI_THUONG_VOUCHER / NHAT_KY_KIEM_TOAN của TV5.',
-    nodes: ['PHONG','CHANG_LUU_TRU','SU_CO_PHONG','VAN_HANH_PHONG','BOI_THUONG_VOUCHER','DON_DAT_PHONG','HOA_DON_PHONG','DIEU_CHINH_HOA_DON','VAI_TRO_QUYEN','NHAN_VIEN','NHAT_KY_KIEM_TOAN'],
+    nodes: ['PHONG','CHANG_LUU_TRU','SU_CO_PHONG','VAN_HANH_PHONG','BOI_THUONG_VOUCHER','LUOT_LUU_TRU','DON_DAT_PHONG','PHAN_HOI','HOA_DON_PHONG','DIEU_CHINH_HOA_DON','VAI_TRO_QUYEN','NHAN_VIEN','NHAT_KY_KIEM_TOAN'],
     steps: [
       { label: 'B1. Sự cố & Bồi thường', focus: ['PHONG','SU_CO_PHONG','VAN_HANH_PHONG','BOI_THUONG_VOUCHER','NHAN_VIEN'],
         detail: 'TV3 ghi SU_CO_PHONG (và mở bảo trì nếu cần); TV5 quyết định phương án và duyệt BOI_THUONG_VOUCHER gắn ma_su_co + ma_don.' },
       { label: 'B2. Điều chỉnh HĐ đã chốt', focus: ['HOA_DON_PHONG','DIEU_CHINH_HOA_DON','VAI_TRO_QUYEN','NHAN_VIEN'],
         detail: 'DIEU_CHINH_HOA_DON (TV4) giữ nguyên số liệu gốc; chỉ NHAN_VIEN có VAI_TRO_QUYEN.duoc_dieu_chinh_hd = 1 mới được duyệt.' },
       { label: 'B3. Trigger kiểm toán', focus: ['NHAN_VIEN','NHAT_KY_KIEM_TOAN'],
-        detail: 'Trigger audit ghi mọi thao tác nhạy cảm (đổi trạng thái, chốt hóa đơn, thu tiền, điều chỉnh) vào NHAT_KY_KIEM_TOAN.' }
+        detail: 'Trigger audit ghi mọi thao tác nhạy cảm (đổi trạng thái, chốt hóa đơn, thu tiền, điều chỉnh) vào NHAT_KY_KIEM_TOAN.' },
+      { label: 'B4. Phản hồi khách (TV1 → TV5)', focus: ['LUOT_LUU_TRU','DON_DAT_PHONG','PHAN_HOI','NHAN_VIEN'],
+        detail: 'TV1 ghi PHAN_HOI nối với LUOT_LUU_TRU (1,1 — 0,N) và tùy chọn ma_don (0,1 — 0,N) nếu khách nêu rõ phòng gặp vấn đề; TV5 tiếp nhận và xử lý qua ma_nv_xu_ly.' }
     ]
   }
 };
