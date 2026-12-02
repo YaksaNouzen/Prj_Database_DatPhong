@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ERD Tổng Thể Hệ Thống Đặt Phòng Khách Sạn (39 bảng + 2 View · TV1–TV5)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --border: #e2e8f0;
+      --ink: #0f172a;
+      --muted: #475569;
+      --tv1: #0f766e; --tv1-bg: #f0fdfa;
+      --tv2: #103766; --tv2-bg: #eff6ff;
+      --tv3: #b45309; --tv3-bg: #fffbeb;
+      --tv4: #047857; --tv4-bg: #ecfdf5;
+      --tv5: #4338ca; --tv5-bg: #eef2ff;
+      --view: #7c3aed; --view-bg: #f5f3ff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg); color: var(--ink);
+      height: 100%; overflow: hidden;
+    }
+    .app { display: flex; flex-direction: column; height: 100vh; width: 100%; }
+    .topbar {
+      background: var(--panel); border-bottom: 1px solid var(--border);
+      padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px; z-index: 20;
+    }
+    .brand-title { font-size: 16px; font-weight: 700; color: #103766; margin: 0; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .flow-tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .tab-btn {
+      border: 1px solid var(--border); background: #f1f5f9; color: #334155;
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: #e2e8f0; }
+    .tab-btn.active {
+      background: #103766; color: #ffffff; border-color: #103766;
+      box-shadow: 0 2px 6px rgba(16, 55, 102, 0.25);
+    }
+
+    .subbar {
+      background: #ffffff; border-bottom: 1px solid var(--border);
+      padding: 7px 16px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 8px; z-index: 15;
+    }
+    .owner-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: #ffffff; color: #334155;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .chip .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .chip.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+    .zoom-controls { display: flex; align-items: center; gap: 6px; }
+    .zbtn {
+      border: 1px solid var(--border); background: #f8fafc; color: #0f172a;
+      padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      cursor: pointer;
+    }
+    .zbtn:hover { background: #e2e8f0; }
+    .zoom-label { font-size: 12px; font-weight: 600; color: var(--muted); min-width: 44px; text-align: center; }
+
+    .workspace { flex: 1; display: flex; min-height: 0; position: relative; }
+    .canvas-area {
+      flex: 1; position: relative; overflow: hidden;
+      background-color: #f8fafc;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+      cursor: grab;
+    }
+    .canvas-area:active { cursor: grabbing; }
+    #erd-svg { width: 100%; height: 100%; display: block; user-select: none; }
+
+    .flow-banner {
+      position: absolute; bottom: 12px; left: 12px; max-width: 580px;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px);
+      border: 1px solid #cbd5e1; border-left: 4px solid #103766;
+      border-radius: 10px; padding: 10px 14px; z-index: 10;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
+      display: none;
+    }
+    .flow-banner.visible { display: block; }
+    .flow-banner-title { font-size: 13px; font-weight: 700; color: #103766; margin-bottom: 4px; }
+    .flow-banner-desc { font-size: 12px; line-height: 1.5; color: #334155; margin-bottom: 8px; }
+    .step-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+    .step-pill {
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; cursor: pointer;
+    }
+    .step-pill.active { background: #103766; color: #ffffff; border-color: #103766; }
+    .step-detail {
+      margin-top: 7px; padding-top: 7px; border-top: 1px dashed #cbd5e1;
+      font-size: 12px; color: #0f172a; line-height: 1.45;
+    }
+
+    .inspector {
+      width: 345px; max-width: 36vw; background: var(--panel);
+      border-left: 1px solid var(--border); display: flex; flex-direction: column;
+      overflow-y: auto; padding: 14px 16px; gap: 12px; z-index: 12;
+    }
+    .ins-header { display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .ins-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #ffffff; }
+    .badge-type { background: #e2e8f0; color: #334155; }
+    .ins-title { font-size: 16px; font-weight: 700; color: var(--ink); word-break: break-word; }
+    .ins-note {
+      font-size: 12px; line-height: 1.5; color: #334155;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px;
+    }
+    .ins-section-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--muted); margin-bottom: 6px;
+    }
+    .col-list { display: flex; flex-direction: column; gap: 4px; }
+    .col-row {
+      display: flex; align-items: center; gap: 8px; font-size: 12px;
+      padding: 4px 7px; border-radius: 6px; background: #f8fafc;
+    }
+    .col-key {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px; font-weight: 700; min-width: 44px; text-align: center;
+      padding: 1px 4px; border-radius: 4px; background: #e2e8f0; color: #1e293b;
+    }
+    .col-key.pk { background: #dbeafe; color: #1e40af; }
+    .col-key.fk { background: #fef3c7; color: #92400e; }
+    .col-key.uk { background: #ede9fe; color: #5b21b6; }
+    .col-name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #0f172a; }
+    .rel-list { display: flex; flex-direction: column; gap: 6px; }
+    .rel-item {
+      font-size: 12px; line-height: 1.4; padding: 6px 8px;
+      border-radius: 6px; border: 1px solid var(--border); background: #ffffff;
+    }
+    .rel-item strong { color: #103766; }
+
+    .entity-g { cursor: pointer; transition: opacity 0.18s ease; }
+    .entity-g.dimmed { opacity: 0.14; }
+    .entity-g.selected .box-border { stroke-width: 2.8 !important; filter: drop-shadow(0 4px 10px rgba(16, 55, 102, 0.25)); }
+    .edge-g { transition: opacity 0.18s ease; }
+    .edge-g.dimmed { opacity: 0.08; }
+    .edge-g.highlight .edge-path { stroke: #103766; stroke-width: 2.2; }
+    .edge-path { fill: none; stroke: #475569; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+    .edge-path.spine-edge { stroke: #103766; stroke-width: 2.1; }
+    .edge-path.view-edge { stroke: #7c3aed; stroke-dasharray: 6 4; stroke-width: 1.6; }
+    .edge-label-bg { fill: #ffffff; fill-opacity: 0.92; }
+    .edge-label { font-family: ui-monospace, monospace; font-size: 10px; fill: #1e293b; }
+    .card-label { font-family: ui-monospace, monospace; font-size: 10px; font-weight: 700; fill: #0f172a; }
+
+    @media (max-width: 900px) {
+      .workspace { flex-direction: column; }
+      .inspector { width: 100%; max-width: 100%; height: 250px; border-left: none; border-top: 1px solid var(--border); }
+      .flow-banner { max-width: calc(100% - 24px); }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div>
+      <h1 class="brand-title">ERD TỔNG THỂ — KHÁCH HÀNG → LƯỢT → ĐƠN → CHẶNG → HÓA ĐƠN → THANH TOÁN</h1>
+      <div class="brand-sub">39 bảng vật lý chuẩn luoc-do-quan-he-tong.md + 2 View dẫn xuất · Đồng bộ 100% checklist trước DDL</div>
+    </div>
+    <div class="flow-tabs" id="flow-tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-flow="all">Toàn bộ ERD</button>
+      <button type="button" class="tab-btn" data-flow="main">★ Luồng chính</button>
+      <button type="button" class="tab-btn" data-flow="schedule">1. Vận hành &amp; Lịch phòng</button>
+      <button type="button" class="tab-btn" data-flow="change">2. Đổi phòng &amp; BR40/41</button>
+      <button type="button" class="tab-btn" data-flow="checkout">3. Cọc, HĐ Tổng &amp; Thu</button>
+      <button type="button" class="tab-btn" data-flow="inventory">4. Kho &amp; Phát sinh</button>
+      <button type="button" class="tab-btn" data-flow="audit">5. Vai trò, Sự cố &amp; Audit</button>
+      <button type="button" class="tab-btn" data-flow="package">6. Gói lưu trú &amp; Xác nhận</button>
+    </div>
+  </header>
+
+  <div class="subbar">
+    <div class="owner-filters" id="owner-filters">
+      <button type="button" class="chip active" data-owner="ALL">Tất cả (41)</button>
+      <button type="button" class="chip" data-owner="TV1"><span class="dot" style="background:var(--tv1)"></span>TV1 Khách hàng (3)</button>
+      <button type="button" class="chip" data-owner="TV2"><span class="dot" style="background:var(--tv2)"></span>TV2 Lễ tân (7)</button>
+      <button type="button" class="chip" data-owner="TV3"><span class="dot" style="background:var(--tv3)"></span>TV3 Vận hành (7)</button>
+      <button type="button" class="chip" data-owner="TV4"><span class="dot" style="background:var(--tv4)"></span>TV4 Thu ngân (9)</button>
+      <button type="button" class="chip" data-owner="TV5"><span class="dot" style="background:var(--tv5)"></span>TV5 Quản lý (13)</button>
+      <button type="button" class="chip" data-owner="VIEW"><span class="dot" style="background:var(--view)"></span>&lt;&lt;VIEW&gt;&gt; (2)</button>
+    </div>
+    <div class="zoom-controls">
+      <button type="button" class="zbtn" id="btn-zoom-out">−</button>
+      <span class="zoom-label" id="zoom-pct">100%</span>
+      <button type="button" class="zbtn" id="btn-zoom-in">+</button>
+      <button type="button" class="zbtn" id="btn-fit">Vừa khung</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div class="canvas-area" id="canvas-area">
+      <div class="flow-banner" id="flow-banner">
+        <div class="flow-banner-title" id="fb-title"></div>
+        <div class="flow-banner-desc" id="fb-desc"></div>
+        <div class="step-pills" id="fb-steps"></div>
+        <div class="step-detail" id="fb-step-detail"></div>
+      </div>
+      <svg id="erd-svg" width="100%" height="100%" role="img" aria-label="Sơ đồ ERD tổng thể 39 bảng chuẩn checklist">
+        <g id="viewport">
+          <g id="lanes-layer"></g>
+          <g id="edges-layer"></g>
+          <g id="nodes-layer"></g>
+        </g>
+      </svg>
+    </div>
+
+    <aside class="inspector" id="inspector">
+      <div class="ins-header">
+        <div class="ins-badges" id="ins-badges"></div>
+        <div class="ins-title" id="ins-title">DON_DAT_PHONG</div>
+      </div>
+      <div class="ins-note" id="ins-note"></div>
+      <div>
+        <div class="ins-section-title">Cấu trúc thuộc tính (PK / UK / FK / ?)</div>
+        <div class="col-list" id="ins-cols"></div>
+      </div>
+      <div>
+        <div class="ins-section-title">Quan hệ Crow's Foot liên kết</div>
+        <div class="rel-list" id="ins-rels"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const OWNER_META = {
+  TV1:  { name: 'TV1 · Khách hàng', color: '#0f766e', bg: '#f0fdfa' },
+  TV2:  { name: 'TV2 · Lễ tân', color: '#103766', bg: '#eff6ff' },
+  TV3:  { name: 'TV3 · Vận hành', color: '#b45309', bg: '#fffbeb' },
+  TV4:  { name: 'TV4 · Thu ngân', color: '#047857', bg: '#ecfdf5' },
+  TV5:  { name: 'TV5 · Quản lý', color: '#4338ca', bg: '#eef2ff' },
+  VIEW: { name: 'VIEW dẫn xuất', color: '#7c3aed', bg: '#f5f3ff' }
+};
+
+// 6 stage columns left-to-right along the main spine
+const STAGES = [
+  { num: '1', title: 'KHÁCH HÀNG & DANH MỤC', x: 25, w: 270, color: '#0f766e' },
+  { num: '2', title: 'LƯỢT LƯU TRÚ & PHÒNG', x: 375, w: 270, color: '#103766' },
+  { num: '3', title: 'ĐƠN ĐẶT PHÒNG & XÁC NHẬN', x: 725, w: 280, color: '#103766' },
+  { num: '4', title: 'CHẶNG LƯU TRÚ & VẬN HÀNH', x: 1085, w: 280, color: '#103766' },
+  { num: '5', title: 'HÓA ĐƠN PHÒNG & KHO/DV', x: 1445, w: 280, color: '#047857' },
+  { num: '6', title: 'THANH TOÁN & QUẢN TRỊ', x: 1805, w: 305, color: '#047857' }
+];
+
+// 39 physical tables + 2 <<VIEW>> = 41 objects (exact names & keys from luoc-do-quan-he-tong.md)
+const NODES = [
+  // === COL 1 (x=25): ① KHÁCH HÀNG + Yêu cầu + Danh mục Hạng/Giá/Lễ/Gói ===
+  { id: 'KHACH_HANG', owner: 'TV1', type: 'Bảng vật lý · Trục chính ①', x: 25, y: 74, w: 270, spine: true,
+    cols: [['PK','ma_khach'],['','ho_ten'],['UK','so_dien_thoai'],['UK?','email? / so_giay_to?'],['UK?','sql_login?'],['','trang_thai']],
+    note: 'TV1 chủ trì. Các cột email?, so_giay_to?, sql_login? đều tùy chọn (NULLABLE) và duy nhất có lọc khi có giá trị. View tra cứu theo sql_login ẩn số giấy tờ.' },
+  { id: 'YEU_CAU_THAY_DOI', owner: 'TV1', type: 'Bảng vật lý', x: 25, y: 235, w: 270,
+    cols: [['PK','ma_yeu_cau_doi'],['FK','ma_don'],['','loai_yeu_cau'],['','mo_ta_nhu_cau?'],['','trang_thai_yc / thoi_diem_tao']],
+    note: 'TV1 ghi nhận nhu cầu thay đổi trước check-in. Nối tùy chọn 0,1 — 0,N sang PHUONG_AN_DOI_PHONG (TV2).' },
+  { id: 'PHUONG_AN_DOI_PHONG', owner: 'TV2', type: 'Bảng vật lý', x: 25, y: 390, w: 270,
+    cols: [['PK','ma_phuong_an'],['FK','ma_don'],['FK','ma_yeu_cau_doi? / ma_su_co?'],['FK','ma_phong_de_xuat'],['FK','ma_goi_de_xuat?'],['','tu_ngay / den_ngay_de_xuat'],['','don_gia_dem_dx? / tong_gia'],['','kq_phan_hoi? / kq_ap_dung?']],
+    note: 'Đổi chủ trì sang TV2. Nối bắt buộc DON_DAT_PHONG, tùy chọn YEU_CAU_THAY_DOI và SU_CO_PHONG. Bỏ ma_hang_de_xuat (lấy hạng qua ma_phong_de_xuat). Tách riêng kết quả phản hồi và kết quả áp dụng; thêm don_gia_dem_de_xuat?.' },
+  { id: 'HANG_PHONG', owner: 'TV5', type: 'Bảng vật lý', x: 25, y: 605, w: 270,
+    cols: [['PK','ma_hang'],['','ten_hang'],['','mo_ta?'],['','trang_thai']],
+    note: 'TV5 quản lý danh mục hạng phòng. Giá niêm yết theo loại đêm và khoảng hiệu lực tách sang BANG_GIA_PHONG.' },
+  { id: 'BANG_GIA_PHONG', owner: 'TV5', type: 'Bảng vật lý', x: 25, y: 745, w: 270,
+    cols: [['PK','ma_gia'],['FK,UQ1','ma_hang'],['UQ1','loai_dem / tu_ngay'],['','den_ngay? / don_gia'],['FK','ma_nv_cap_nhat / luc_cap_nhat']],
+    note: 'MỚI (TV5): UK(ma_hang, loai_dem, tu_ngay), không trùng khoảng hiệu lực cùng hạng & loại đêm. BR40: đếm đêm lễ & đêm thường trong [ngày đến, ngày đi), chọn loại nhiều đêm hơn áp 1 đơn giá; nếu bằng nhau áp giá lễ & tặng kèm dịch vụ 0đ.' },
+  { id: 'LICH_NGAY_LE', owner: 'TV5', type: 'Bảng vật lý', x: 25, y: 910, w: 270,
+    cols: [['PK','ngay_le'],['','ten_dip_le / nguon_lich'],['FK','ma_nv_xac_nhan / luc_xn']],
+    note: 'TV5 quản lý: dùng ngay_le làm PK. Sửa lịch lễ hoặc bảng giá không ảnh hưởng đơn đã xác nhận trước đó (BR22, BR38).' },
+  { id: 'GOI_LUU_TRU', owner: 'TV5', type: 'Bảng vật lý', x: 25, y: 1045, w: 270,
+    cols: [['PK','ma_goi'],['FK','ma_hang'],['','ten_goi / phien_ban'],['','so_dem_co_dinh? / gia_goi'],['','trang_thai_mo_ban']],
+    note: 'TV5 quản lý gói theo từng phiên bản (PK ma_goi). Đổi giá hoặc quyền lợi tạo phiên bản mới để đơn đã xác nhận vẫn tra đúng phiên bản cũ.' },
+  { id: 'CHI_TIET_GOI', owner: 'TV5', type: 'Bảng nối N-N', x: 25, y: 1205, w: 270,
+    cols: [['PK,FK','ma_goi'],['PK,FK','ma_dich_vu'],['','so_luong_kem?']],
+    note: 'PK ghép (ma_goi, ma_dich_vu) nối GOI_LUU_TRU với DICH_VU (TV3). so_luong_kem? > 0 hoặc NULL (không giới hạn) cho cả kỳ gói.' },
+
+  // === COL 2 (x=375): ② LƯỢT LƯU TRÚ + Giữ + Liên hệ + Phòng + VIEW LICH_PHONG + Phản hồi + Xử lý/Bồi thường ===
+  { id: 'LUOT_LUU_TRU', owner: 'TV2', type: 'Bảng vật lý · Trục chính ②', x: 375, y: 74, w: 270, spine: true,
+    cols: [['PK','ma_luot'],['FK','ma_khach']],
+    note: 'Trục chính ② (TV2). Một khách có nhiều lượt; một lượt tạo thành công có ít nhất một đơn; nối với HOA_DON_TONG và KHOAN_THU.' },
+  { id: 'LUOT_GIU_PHONG', owner: 'TV2', type: 'Bảng vật lý', x: 375, y: 185, w: 270,
+    cols: [['PK','ma_giu'],['FK,UK?','ma_don (UK khi XAC_NHAN_DAT)'],['FK','ma_phong / ma_goi? / ma_le_tan'],['','ngay_den_giu / ngay_di_giu'],['','luc_giu / luc_het_han (30p)'],['','hinh_thuc_tg / don_gia_dem?'],['','tong_gia / muc_coc_da_bao'],['','luc_khach_dong_y? / ly_do_kt?']],
+    note: 'Thêm don_gia_dem_da_bao? và luc_khach_dong_y?. UK có lọc trên ma_don khi ly_do_ket_thuc = XAC_NHAN_DAT (tối đa 1 lượt giữ xác nhận ban đầu mỗi đơn).' },
+  { id: 'LICH_SU_LIEN_HE', owner: 'TV2', type: 'Bảng vật lý', x: 375, y: 405, w: 270,
+    cols: [['PK','ma_lien_he'],['FK','ma_don / ma_le_tan'],['FK','ma_phuong_an?'],['','thoi_diem_lien_he / kenh'],['','ket_qua / gio_hen_den?']],
+    note: 'Ghi vết liên hệ khách đến muộn, no-show hoặc phản hồi phương án đổi phòng (gio_hen_den? kiểu datetime2(0)).' },
+  { id: 'PHONG', owner: 'TV5', type: 'Bảng vật lý', x: 375, y: 565, w: 270,
+    cols: [['PK','ma_phong'],['UK','so_phong'],['FK','ma_hang'],['','trang_thai_kinh_doanh']],
+    note: 'TV5 chủ trì. Quy tắc BR41: chỉ được đổi PHONG.ma_hang khi phòng trống, không có khách ở, lượt giữ còn hạn, đơn đặt trước hay bảo trì đang/đã lên lịch; khóa phòng và ghi nhật ký kiểm toán.' },
+  { id: 'LICH_PHONG', owner: 'VIEW', type: '<<VIEW>> Dẫn xuất', x: 375, y: 710, w: 270,
+    cols: [['VW','ma_phong / nguon_chan'],['VW','tu_ngay / den_ngay'],['VW','luc_het_han? / trang_thai']],
+    note: 'VIEW dẫn xuất tổng hợp 4 nguồn: LUOT_GIU_PHONG đang hạn, DON_DAT_PHONG đã xác nhận, CHANG_LUU_TRU đang dùng và VAN_HANH_PHONG (đọc phiếu BT chặn lịch và dùng phiếu BAN_GIAO để đổi phòng còn chiếm trong chặng gói).' },
+  { id: 'PHAN_HOI', owner: 'TV1', type: 'Bảng vật lý (TV1 gửi / TV5 xử lý)', x: 375, y: 845, w: 270,
+    cols: [['PK','ma_phan_hoi'],['FK','ma_luot / (ma_luot, ma_don?)'],['FK','ma_nv_xu_ly? / ma_su_co?'],['','noi_dung / luc_gui / trang_thai'],['','luc_tiep_nhan? / kq_xu_ly?']],
+    note: 'Bỏ diem_dg. Bắt buộc thuộc LUOT_LUU_TRU; tùy chọn gắn đơn trong cùng lượt qua FK ghép (ma_luot, ma_don?) -> DON_DAT_PHONG(ma_luot, ma_don). Thể hiện người xử lý, sự cố và các mốc xử lý tùy chọn.' },
+  { id: 'XU_LY_SU_CO', owner: 'TV5', type: 'Bảng vật lý', x: 375, y: 1015, w: 270,
+    cols: [['PK','ma_xu_ly_su_co'],['FK','ma_su_co (TV3)'],['FK','ma_phuong_an? (TV2)'],['FK','ma_nv_quyet_dinh / luc_qd'],['','noi_dung_xu_ly']],
+    note: 'MỚI (TV5): Thay BOI_THUONG_VOUCHER thành cặp XU_LY_SU_CO và BOI_THUONG_SU_CO. Ghi quyết định xử lý sự cố và phương án đổi phòng kèm theo (nếu có).' },
+  { id: 'BOI_THUONG_SU_CO', owner: 'TV5', type: 'Bảng vật lý', x: 375, y: 1175, w: 270,
+    cols: [['PK','ma_boi_thuong'],['FK','ma_xu_ly_su_co? / ma_phan_hoi?'],['FK','ma_don / ma_nv_duyet?'],['','loai_ho_tro / gia_tri'],['UK?','ma_voucher? / trang_thai']],
+    note: 'MỚI (TV5): Phải có ít nhất 1 nguồn (ma_xu_ly_su_co? hoặc ma_phan_hoi?). UK có lọc trên ma_voucher?. Nối tùy chọn từ DIEU_CHINH_HOA_DON (TV4).' },
+
+  // === COL 3 (x=725): ③ ĐƠN ĐẶT PHÒNG + XÁC NHẬN ĐƠN + CỌC ===
+  { id: 'DON_DAT_PHONG', owner: 'TV2', type: 'Bảng vật lý · Trục chính ③', x: 725, y: 74, w: 280, spine: true,
+    cols: [['PK','ma_don'],['UK','(ma_luot, ma_don)'],['FK','ma_luot / ma_hang'],['FK','ma_phong_du_kien?'],['','ngay_den / ngay_di / trang_thai'],['FK','ma_nv_dong? / ly_do_dong?']],
+    note: 'Trục chính ③ (TV2). Có UK(ma_luot, ma_don) làm đích cho FK ghép từ PHAN_HOI. Từ DON_DAT_PHONG đến XAC_NHAN_DON là 1 đơn có 0..N phiên bản xác nhận.' },
+  { id: 'XAC_NHAN_DON', owner: 'TV2', type: 'Bảng vật lý · Chốt giá & chính sách', x: 725, y: 265, w: 280,
+    cols: [['PK','ma_xac_nhan'],['FK,UQ1','ma_don / lan_xac_nhan'],['FK,UK?','ma_giu? / ma_phuong_an?'],['FK','ma_goi? / ma_nv_xac_nhan'],['','gio_ci_tb / hinh_thuc_tg'],['','don_gia_dem_chot? / tong_gia'],['','muc_coc / loai_ky / ty_le_coc'],['','moc_hoan & ty_le_hoan (4 cột)']],
+    note: 'Chốt đủ nguồn xác nhận (ma_giu? hoặc ma_phuong_an?, mỗi nguồn dùng tối đa 1 lần), ma_goi?, don_gia_dem_chot? và toàn bộ chính sách cọc/hoàn tại lúc xác nhận. Dòng TIEN_GOI trên CHI_TIET_HOA_DON_PHONG trỏ về đây.' },
+  { id: 'KHOAN_COC', owner: 'TV4', type: 'Bảng vật lý', x: 725, y: 495, w: 280,
+    cols: [['PK','ma_coc'],['FK','ma_don'],['UK','ma_giao_dich_coc'],['','so_tien_nhan / phuong_thuc'],['FK','ma_nv_nhan / luc_nhan']],
+    note: 'TV4 ghi nhận tiền cọc theo đơn (so_tien_nhan > 0, ma_giao_dich_coc duy nhất).' },
+  { id: 'XU_LY_COC', owner: 'TV4', type: 'Bảng vật lý', x: 725, y: 665, w: 280,
+    cols: [['PK','ma_xu_ly_coc'],['FK','ma_coc / ma_nv_xu_ly'],['UK','ma_giao_dich_xu_ly'],['','loai_xu_ly / so_tien / ly_do'],['FK','ma_xac_nhan?'],['FK','(ma_hd_tong?, ma_hd_phong?)']],
+    note: 'Khi loai_xu_ly = CAN, dẫn chiếu cặp FK ghép (ma_hoa_don_tong?, ma_hoa_don_phong?) tới CHI_TIET_HOA_DON_TONG; khi HOAN/GIU thì để NULL cả hai.' },
+  { id: 'CHUNG_TU_KHO', owner: 'TV3', type: 'Bảng vật lý', x: 725, y: 860, w: 280,
+    cols: [['PK','ma_chung_tu'],['','loai_chung_tu / ly_do'],['FK','ma_nv_lap / luc_lap'],['','trang_thai / luc_ghi_so?']],
+    note: 'TV3 quản lý chứng từ nhập/xuất kho; cập nhật tồn kho cùng giao dịch ghi sổ (BR12).' },
+  { id: 'CHI_TIET_CHUNG_TU_KHO', owner: 'TV3', type: 'Bảng vật lý', x: 725, y: 1015, w: 280,
+    cols: [['PK','ma_dong_kho'],['FK','ma_chung_tu'],['FK','ma_vat_tu'],['','so_luong (>0)']],
+    note: 'Đổi tên từ CT_CHUNG_TU_KHO. Một dòng xuất bán dẫn chiếu tối đa 1 lần sang PHAT_SINH_CHANG (UK có lọc trên ma_dong_kho).' },
+  { id: 'VAT_TU', owner: 'TV3', type: 'Bảng vật lý', x: 725, y: 1170, w: 280,
+    cols: [['PK','ma_vat_tu'],['','ten_vat_tu / don_vi_tinh'],['','co_tinh_phi / gia_ban?'],['','so_luong_ton (>=0) / trang_thai']],
+    note: 'Bảng vật lý riêng biệt với DICH_VU (TV3).' },
+
+  // === COL 4 (x=1085): ④ CHẶNG LƯU TRÚ + Phát sinh + Vận hành + Sự cố + Dịch vụ ===
+  { id: 'CHANG_LUU_TRU', owner: 'TV2', type: 'Bảng vật lý · Trục chính ④', x: 1085, y: 74, w: 280, spine: true,
+    cols: [['PK','ma_chang'],['FK,UK?','ma_don (UK khi DANG_SU_DUNG)'],['FK','ma_phong / ma_nv_mo / dong?'],['','tu_dem / den_dem'],['','hinh_thuc_tg / don_gia_ap_dung?'],['','gio_vao_tt / gio_ra_tt?'],['','hinh_thuc_bat_dau / trang_thai']],
+    note: 'Trục chính ④ (TV2). Giữ don_gia_ap_dung? cho chặng theo đêm (BR40). Chặng gói giữ nguyên chặng & hóa đơn khi đổi phòng A -> C; gia hạn theo đêm mở chặng và hóa đơn mới.' },
+  { id: 'PHAT_SINH_CHANG', owner: 'TV3', type: 'Bảng vật lý', x: 1085, y: 295, w: 280,
+    cols: [['PK','ma_phat_sinh'],['FK','ma_chang / ma_nv_ghi_nhan'],['FK','ma_dich_vu?'],['FK,UK?','ma_dong_kho?'],['','so_luong / don_gia_ap_dung'],['','thuoc_goi / tinh_phi'],['','trang_thai / luc_xac_nhan?']],
+    note: 'Đúng 1 nguồn (ma_dich_vu? XOR ma_dong_kho?). thuoc_goi & tinh_phi đối chiếu tổng lượt dùng cả kỳ gói (kể cả phòng cũ); dịch vụ tặng 0đ (BR40) cũng ghi tinh_phi = 0 và tra qua HOA_DON_PHONG -> CHANG_LUU_TRU -> PHAT_SINH_CHANG.' },
+  { id: 'VAN_HANH_PHONG', owner: 'TV3', type: 'Bảng vật lý · 3 loại phiếu', x: 1085, y: 520, w: 280,
+    cols: [['PK','ma_phieu_vh'],['','loai_phieu (BAN_GIAO/DON/BT)'],['FK','ma_phong? / ma_phong_dich?'],['FK','ma_chang? / ma_chang_dich?'],['FK','ma_su_co?'],['FK,UK?','ma_phieu_ban_giao? (tự FK)'],['','loai_bg? / lan_bg? / ngay_doi?'],['','tu_ngay? / den_ngay? / tt?']],
+    note: 'Gồm 3 loại BAN_GIAO, DON, BT. FK tự tham chiếu ma_phieu_ban_giao? (UK có lọc -> tối đa 1 phiếu dọn/bàn giao). Hai vai trò phòng nguồn/đích & chặng nguồn/đích. LICH_PHONG đọc BT và BAN_GIAO (đổi phòng còn chiếm trong chặng gói).' },
+  { id: 'SU_CO_PHONG', owner: 'TV3', type: 'Bảng vật lý', x: 1085, y: 775, w: 280,
+    cols: [['PK','ma_su_co'],['FK','ma_phong'],['FK','ma_nv_ghi_nhan'],['','thoi_diem_ghi_nhan'],['','mo_ta / trang_thai']],
+    note: 'Giữ riêng ở TV3; nối tùy chọn từ VAN_HANH_PHONG, PHUONG_AN_DOI_PHONG, PHAN_HOI và bắt buộc từ XU_LY_SU_CO (TV5).' },
+  { id: 'DICH_VU', owner: 'TV3', type: 'Bảng vật lý', x: 1085, y: 950, w: 280,
+    cols: [['PK','ma_dich_vu'],['','ten_dich_vu / don_vi_tinh'],['','co_tinh_phi / gia_hien_hanh?'],['','trang_thai']],
+    note: 'Bảng vật lý riêng biệt với VAT_TU; nối N-N với GOI_LUU_TRU qua CHI_TIET_GOI.' },
+  { id: 'VAT_TU_DICH_VU', owner: 'VIEW', type: '<<VIEW>> Dẫn xuất', x: 1085, y: 1110, w: 280,
+    cols: [['VW','loai_nguon (VAT_TU/DICH_VU)'],['VW','ma_mat_hang / ten_mat_hang'],['VW','co_tinh_phi / gia_hien_hanh']],
+    note: 'VIEW báo cáo gộp từ VAT_TU và DICH_VU (không tạo bảng trùng lặp).' },
+
+  // === COL 5 (x=1445): ⑤ HÓA ĐƠN PHÒNG + Chi tiết HĐ phòng + Điều chỉnh + Vai trò/Bộ phận/Phân công ===
+  { id: 'HOA_DON_PHONG', owner: 'TV4', type: 'Bảng vật lý · Trục chính ⑤', x: 1445, y: 74, w: 280, spine: true,
+    cols: [['PK','ma_hoa_don_phong'],['FK,UK','ma_chang'],['','trang_thai / luc_lap'],['FK','ma_nv_chot? / luc_chot?']],
+    note: 'Trục chính ⑤ (TV4). Mỗi chặng có 0..1 hóa đơn phòng (UK ma_chang). Dịch vụ tặng 0đ tra qua HOA_DON_PHONG -> CHANG_LUU_TRU -> PHAT_SINH_CHANG.' },
+  { id: 'CHI_TIET_HOA_DON_PHONG', owner: 'TV4', type: 'Bảng vật lý', x: 1445, y: 245, w: 280,
+    cols: [['PK','ma_dong_hd'],['FK','ma_hoa_don_phong'],['','loai_dong (DEM/GOI/PHI)'],['','dien_giai / so_luong / don_gia'],['FK,UK?','ma_phat_sinh?'],['FK,UK?','ma_xac_nhan_goi?']],
+    note: 'Đổi tên từ CHI_TIET_HOA_DON, PK là ma_dong_hd. UK có lọc: tối đa 1 dòng TIEN_PHONG_DEM/hóa đơn (so_luong = số đêm), tối đa 1 dòng TIEN_GOI/ma_xac_nhan_goi, và tối đa 1 dòng/ma_phat_sinh.' },
+  { id: 'DIEU_CHINH_HOA_DON', owner: 'TV4', type: 'Bảng vật lý', x: 1445, y: 455, w: 280,
+    cols: [['PK','ma_dieu_chinh'],['FK','ma_hoa_don_phong'],['FK','ma_boi_thuong? (TV5)'],['','so_tien_dieu_chinh / ly_do'],['FK','ma_nv_ghi_nhan / ma_nv_duyet?'],['','trang_thai / thoi_diem_duyet?']],
+    note: 'TV4 chủ trì; nối tùy chọn tới BOI_THUONG_SU_CO (TV5). Sau khi chốt hóa đơn, chỉ điều chỉnh đã duyệt mới ảnh hưởng công nợ (BR33).' },
+  { id: 'BO_PHAN', owner: 'TV5', type: 'Bảng vật lý', x: 1445, y: 690, w: 280,
+    cols: [['PK','ma_bo_phan'],['','ten_bo_phan'],['','trang_thai']],
+    note: 'MỚI (TV5): Thay VAI_TRO_QUYEN bằng 3 bảng chuẩn hóa BO_PHAN, VAI_TRO và PHAN_CONG_VAI_TRO.' },
+  { id: 'VAI_TRO', owner: 'TV5', type: 'Bảng vật lý', x: 1445, y: 825, w: 280,
+    cols: [['PK','ma_vai_tro'],['','ten_vai_tro'],['','mo_ta?']],
+    note: 'MỚI (TV5): Danh mục vai trò chuẩn hóa.' },
+  { id: 'PHAN_CONG_VAI_TRO', owner: 'TV5', type: 'Bảng vật lý', x: 1445, y: 960, w: 280,
+    cols: [['PK','ma_phan_cong'],['FK','ma_nhan_vien / ma_nv_pc?'],['FK','ma_vai_tro / ma_bo_phan?'],['','tu_luc / den_luc?']],
+    note: 'MỚI (TV5): Lưu lịch sử phân công vai trò & bộ phận theo hiệu lực thời gian.' },
+  { id: 'NHAN_VIEN', owner: 'TV5', type: 'Bảng vật lý', x: 1445, y: 1120, w: 280,
+    cols: [['PK','ma_nhan_vien'],['','ho_ten'],['UK?','sql_login?'],['','trang_thai']],
+    note: 'TV5 chủ trì (xuất hiện 1 lần). UK có lọc trên sql_login?. Dùng chung làm khóa ngoại cho các thao tác nhân viên toàn hệ thống.' },
+
+  // === COL 6 (x=1805): ⑥ THANH TOÁN (HĐ Tổng, Chi tiết HĐ Tổng, Khoản thu, Phân bổ) + Audit ===
+  { id: 'HOA_DON_TONG', owner: 'TV4', type: 'Bảng vật lý · Trục chính ⑥', x: 1805, y: 74, w: 305, spine: true,
+    cols: [['PK','ma_hoa_don_tong'],['FK','ma_luot'],['UK','ma_giao_dich_thanh_toan'],['','luc_thanh_toan'],['FK','ma_nv_lap']],
+    note: 'Trục chính ⑥ (TV4). Bỏ quan hệ trực tiếp qua ma_thu; nối trực tiếp ma_luot -> LUOT_LUU_TRU. Đã trả đủ/cấn cọc vẫn lập chứng từ quyết toán thu thêm 0đ.' },
+  { id: 'CHI_TIET_HOA_DON_TONG', owner: 'TV4', type: 'Bảng ghép · PK(2 cột)', x: 1805, y: 260, w: 305, spine: true,
+    cols: [['PK,FK','ma_hoa_don_tong'],['PK,FK','ma_hoa_don_phong']],
+    note: 'PK ghép (ma_hoa_don_tong, ma_hoa_don_phong). Làm đích cho FK ghép của cả PHAN_BO_THU và XU_LY_COC (khi cấn trừ).' },
+  { id: 'KHOAN_THU', owner: 'TV4', type: 'Bảng vật lý', x: 1805, y: 400, w: 305,
+    cols: [['PK','ma_khoan_thu'],['FK','ma_luot'],['UK','ma_giao_dich_thu'],['','loai_thu / so_tien_thu'],['','phuong_thuc / ten_ben_tra?'],['FK','ma_nv_thu / luc_thu']],
+    note: 'Lưu cả lần thu cuối kỳ lẫn khoản trả trước mua gói (loai_thu, ten_ben_tra?). Quan hệ 1,1 — 0,N sang PHAN_BO_THU cho phép khoản trả trước chưa phân bổ ngay.' },
+  { id: 'PHAN_BO_THU', owner: 'TV4', type: 'Bảng ghép · PK(3 cột)', x: 1805, y: 605, w: 305,
+    cols: [['PK,FK','ma_khoan_thu'],['PK,FK','ma_hoa_don_tong'],['PK,FK','ma_hoa_don_phong'],['','so_tien_phan_bo (>0)']],
+    note: 'PK ghép cả 3 mã (ma_khoan_thu, ma_hoa_don_tong, ma_hoa_don_phong). Trỏ đến KHOAN_THU và cặp khóa của CHI_TIET_HOA_DON_TONG (bảo đảm cùng lượt lưu trú).' },
+  { id: 'NHAT_KY_KIEM_TOAN', owner: 'TV5', type: 'Bảng vật lý', x: 1805, y: 1120, w: 305,
+    cols: [['PK','ma_nhat_ky'],['','thoi_diem / tai_khoan'],['FK','ma_nhan_vien? / ma_khach?'],['','hanh_dong / doi_tuong'],['','khoa_ban_ghi / truoc / sau?']],
+    note: 'TV5 ghi nhận nhật ký kiểm toán cùng giao dịch nghiệp vụ (đổi hạng phòng BR41, đổi trạng thái, chốt HĐ, thu tiền, điều chỉnh).' }
+];
+
+const ROW_H = 17.5, HEAD_H = 25, PAD_B = 7;
+const NODE_MAP = {};
+NODES.forEach(n => {
+  n.h = HEAD_H + n.cols.length * ROW_H + PAD_B;
+  NODE_MAP[n.id] = n;
+});
+
+// Exact relationships aligned with luoc-do-quan-he-tong.md checklist
+const EDGES = [
+  // === MAIN SPINE ===
+  { id:'s1', from:'KHACH_HANG', to:'LUOT_LUU_TRU', sc:'1,1', dc:'0,N', label:'tao_luot', flows:['all','main','change','checkout'], isSpine:true },
+  { id:'s2', from:'LUOT_LUU_TRU', to:'DON_DAT_PHONG', sc:'1,1', dc:'1,N', label:'gom_don', flows:['all','main','schedule','change','checkout'], isSpine:true },
+  { id:'s3', from:'DON_DAT_PHONG', to:'CHANG_LUU_TRU', sc:'1,1', dc:'0,N', label:'mo_chang', flows:['all','main','schedule','checkout','inventory'], isSpine:true },
+  { id:'s4', from:'CHANG_LUU_TRU', to:'HOA_DON_PHONG', sc:'1,1', dc:'0,1', label:'lap_hoa_don', flows:['all','main','checkout','inventory','audit'], isSpine:true },
+  { id:'s5', from:'HOA_DON_PHONG', to:'CHI_TIET_HOA_DON_TONG', sc:'1,1', dc:'0,N', label:'duoc_quyet_toan', flows:['all','main','checkout'], isSpine:true },
+  { id:'s6', from:'HOA_DON_TONG', to:'CHI_TIET_HOA_DON_TONG', sc:'1,1', dc:'1,N', label:'gom_hd_phong', flows:['all','main','checkout'], isSpine:true },
+
+  // === Catalog, Pricing, Packages ===
+  { id:'e_bg', from:'HANG_PHONG', to:'BANG_GIA_PHONG', sc:'1,1', dc:'0,N', label:'bang_gia_dem', flows:['all','change','package'] },
+  { id:'e3', from:'HANG_PHONG', to:'DON_DAT_PHONG', sc:'1,1', dc:'0,N', label:'dat_theo_hang', flows:['all','schedule','change'] },
+  { id:'e4', from:'HANG_PHONG', to:'PHONG', sc:'1,1', dc:'0,N', label:'gom_phong', flows:['all','schedule','change'] },
+  { id:'e47', from:'HANG_PHONG', to:'GOI_LUU_TRU', sc:'1,1', dc:'0,N', label:'co_cac_goi', flows:['all','package'] },
+  { id:'e48', from:'GOI_LUU_TRU', to:'CHI_TIET_GOI', sc:'1,1', dc:'0,N', label:'gom_dv_kem', flows:['all','package'] },
+  { id:'e49', from:'DICH_VU', to:'CHI_TIET_GOI', sc:'1,1', dc:'0,N', label:'dv_trong_goi', flows:['all','package','inventory'] },
+
+  // === Hold, Confirm, Proposal, Contact ===
+  { id:'e5', from:'PHONG', to:'DON_DAT_PHONG', sc:'0,1', dc:'0,N', label:'xep_du_kien', flows:['all','schedule','change'] },
+  { id:'e6', from:'DON_DAT_PHONG', to:'LUOT_GIU_PHONG', sc:'1,1', dc:'0,N', label:'giu_tam_30p', flows:['all','schedule','package'] },
+  { id:'e7', from:'PHONG', to:'LUOT_GIU_PHONG', sc:'1,1', dc:'0,N', label:'bi_giu_tam', flows:['all','schedule'] },
+  { id:'e50', from:'GOI_LUU_TRU', to:'LUOT_GIU_PHONG', sc:'0,1', dc:'0,N', label:'bao_gia_goi', flows:['all','package'] },
+  { id:'e9', from:'PHONG', to:'CHANG_LUU_TRU', sc:'1,1', dc:'0,N', label:'o_thuc_te', flows:['all','schedule','checkout'] },
+
+  { id:'e10', from:'DON_DAT_PHONG', to:'YEU_CAU_THAY_DOI', sc:'1,1', dc:'0,N', label:'gui_yeu_cau', flows:['all','change'] },
+  { id:'e10b', from:'DON_DAT_PHONG', to:'PHUONG_AN_DOI_PHONG', sc:'1,1', dc:'0,N', label:'phuong_an_cua_don', flows:['all','change','package'] },
+  { id:'e11', from:'YEU_CAU_THAY_DOI', to:'PHUONG_AN_DOI_PHONG', sc:'0,1', dc:'0,N', label:'tu_yeu_cau', flows:['all','change'] },
+  { id:'e11b', from:'SU_CO_PHONG', to:'PHUONG_AN_DOI_PHONG', sc:'0,1', dc:'0,N', label:'tu_su_co', flows:['all','change','audit'] },
+  { id:'e12', from:'PHONG', to:'PHUONG_AN_DOI_PHONG', sc:'1,1', dc:'0,N', label:'phong_de_xuat', flows:['all','change'] },
+  { id:'e51', from:'GOI_LUU_TRU', to:'PHUONG_AN_DOI_PHONG', sc:'0,1', dc:'0,N', label:'goi_de_xuat', flows:['all','package','change'] },
+  { id:'e13', from:'DON_DAT_PHONG', to:'LICH_SU_LIEN_HE', sc:'1,1', dc:'0,N', label:'lien_he', flows:['all','change'] },
+  { id:'e14', from:'PHUONG_AN_DOI_PHONG', to:'LICH_SU_LIEN_HE', sc:'0,1', dc:'0,N', label:'ghi_phan_hoi', flows:['all','change'] },
+
+  { id:'e52a', from:'DON_DAT_PHONG', to:'XAC_NHAN_DON', sc:'1,1', dc:'0,N', label:'xac_nhan_0_n', flows:['all','package','main','change','checkout'] },
+  { id:'e52g', from:'LUOT_GIU_PHONG', to:'XAC_NHAN_DON', sc:'0,1', dc:'0,1', label:'xn_tu_giu', flows:['all','package','schedule'] },
+  { id:'e52b', from:'PHUONG_AN_DOI_PHONG', to:'XAC_NHAN_DON', sc:'0,1', dc:'0,1', label:'xn_tu_phuong_an', flows:['all','package','change'] },
+  { id:'e52', from:'GOI_LUU_TRU', to:'XAC_NHAN_DON', sc:'0,1', dc:'0,N', label:'chot_goi_xn', flows:['all','package','main','checkout'] },
+  { id:'e53', from:'XAC_NHAN_DON', to:'CHI_TIET_HOA_DON_PHONG', sc:'0,1', dc:'0,1', label:'tien_goi_1_lan', flows:['all','package','checkout'] },
+
+  // === VIEW LICH_PHONG ===
+  { id:'ev1', from:'LUOT_GIU_PHONG', to:'LICH_PHONG', sc:'src', dc:'VW', label:'nguon_giu_30p', flows:['all','schedule'], isView:true },
+  { id:'ev2', from:'DON_DAT_PHONG', to:'LICH_PHONG', sc:'src', dc:'VW', label:'nguon_da_xn', flows:['all','schedule'], isView:true },
+  { id:'ev3', from:'CHANG_LUU_TRU', to:'LICH_PHONG', sc:'src', dc:'VW', label:'nguon_chang', flows:['all','schedule'], isView:true },
+  { id:'ev4', from:'VAN_HANH_PHONG', to:'LICH_PHONG', sc:'src', dc:'VW', label:'nguon_bt_ban_giao', flows:['all','schedule','change'], isView:true },
+
+  // === TV3 Operations (with self-FK + source/dest room & stay) ===
+  { id:'e15', from:'PHONG', to:'VAN_HANH_PHONG', sc:'0,1', dc:'0,N', label:'phong_nguon', flows:['all','schedule','change','checkout'] },
+  { id:'e15b', from:'PHONG', to:'VAN_HANH_PHONG', sc:'0,1', dc:'0,N', label:'phong_dich', flows:['all','schedule','change'] },
+  { id:'e16', from:'CHANG_LUU_TRU', to:'VAN_HANH_PHONG', sc:'0,1', dc:'0,N', label:'chang_nguon', flows:['all','main','schedule','change','checkout'] },
+  { id:'e16b', from:'CHANG_LUU_TRU', to:'VAN_HANH_PHONG', sc:'0,1', dc:'0,N', label:'chang_dich', flows:['all','schedule','change'] },
+  { id:'e16self', from:'VAN_HANH_PHONG', to:'VAN_HANH_PHONG', sc:'0,1', dc:'0,1', label:'don_tu_ban_giao', flows:['all','schedule','change','checkout'], isSelf:true },
+  { id:'e17', from:'PHONG', to:'SU_CO_PHONG', sc:'1,1', dc:'0,N', label:'su_co_tai_phong', flows:['all','audit'] },
+  { id:'e19', from:'SU_CO_PHONG', to:'VAN_HANH_PHONG', sc:'0,1', dc:'0,N', label:'tu_su_co_vh', flows:['all','schedule','audit'] },
+
+  // === Feedback, Incident Resolution & Compensation ===
+  { id:'e44', from:'LUOT_LUU_TRU', to:'PHAN_HOI', sc:'1,1', dc:'0,N', label:'gui_phan_hoi', flows:['all','audit'] },
+  { id:'e45', from:'DON_DAT_PHONG', to:'PHAN_HOI', sc:'0,1', dc:'0,N', label:'fk_ghep_luot_don', flows:['all','audit'] },
+  { id:'e45s', from:'SU_CO_PHONG', to:'PHAN_HOI', sc:'0,1', dc:'0,N', label:'gan_su_co', flows:['all','audit'] },
+  { id:'e_xl1', from:'SU_CO_PHONG', to:'XU_LY_SU_CO', sc:'1,1', dc:'0,N', label:'quyet_dinh_xl', flows:['all','audit'] },
+  { id:'e_xl2', from:'PHUONG_AN_DOI_PHONG', to:'XU_LY_SU_CO', sc:'0,1', dc:'0,N', label:'kem_phuong_an', flows:['all','audit'] },
+  { id:'e_bt1', from:'XU_LY_SU_CO', to:'BOI_THUONG_SU_CO', sc:'0,1', dc:'0,N', label:'bt_tu_su_co', flows:['all','audit'] },
+  { id:'e_bt2', from:'PHAN_HOI', to:'BOI_THUONG_SU_CO', sc:'0,1', dc:'0,N', label:'bt_tu_phan_hoi', flows:['all','audit'] },
+  { id:'e_bt3', from:'DON_DAT_PHONG', to:'BOI_THUONG_SU_CO', sc:'1,1', dc:'0,N', label:'ap_dung_don', flows:['all','audit'] },
+  { id:'e_bt4', from:'BOI_THUONG_SU_CO', to:'DIEU_CHINH_HOA_DON', sc:'0,1', dc:'0,N', label:'dieu_chinh_bt', flows:['all','audit','checkout'] },
+
+  // === Inventory & Charges + VIEW VAT_TU_DICH_VU ===
+  { id:'e22', from:'VAT_TU', to:'CHI_TIET_CHUNG_TU_KHO', sc:'1,1', dc:'0,N', label:'xuat_nhap', flows:['all','inventory'] },
+  { id:'e23', from:'CHUNG_TU_KHO', to:'CHI_TIET_CHUNG_TU_KHO', sc:'1,1', dc:'1,N', label:'gom_chi_tiet', flows:['all','inventory'] },
+  { id:'e24', from:'CHI_TIET_CHUNG_TU_KHO', to:'PHAT_SINH_CHANG', sc:'0,1', dc:'0,1', label:'nguon_xuat_kho', flows:['all','inventory'] },
+  { id:'e25', from:'DICH_VU', to:'PHAT_SINH_CHANG', sc:'0,1', dc:'0,N', label:'nguon_dich_vu', flows:['all','inventory','package'] },
+  { id:'e26', from:'CHANG_LUU_TRU', to:'PHAT_SINH_CHANG', sc:'1,1', dc:'0,N', label:'phat_sinh_chang', flows:['all','inventory','checkout','package'] },
+  { id:'ev5', from:'VAT_TU', to:'VAT_TU_DICH_VU', sc:'src', dc:'VW', label:'union_vat_tu', flows:['all','inventory'], isView:true },
+  { id:'ev6', from:'DICH_VU', to:'VAT_TU_DICH_VU', sc:'src', dc:'VW', label:'union_dich_vu', flows:['all','inventory'], isView:true },
+  { id:'e27', from:'PHAT_SINH_CHANG', to:'CHI_TIET_HOA_DON_PHONG', sc:'1,1', dc:'0,1', label:'tinh_phi_1_lan', flows:['all','inventory','checkout','package'] },
+
+  // === TV4 Cashier (exact checklist: HOA_DON_TONG -> LUOT_LUU_TRU, no ma_thu, PHAN_BO_THU -> CHI_TIET_HOA_DON_TONG) ===
+  { id:'e28', from:'DON_DAT_PHONG', to:'KHOAN_COC', sc:'1,1', dc:'0,N', label:'nhan_coc', flows:['all','main','checkout'] },
+  { id:'e29', from:'KHOAN_COC', to:'XU_LY_COC', sc:'1,1', dc:'0,N', label:'xu_ly_coc', flows:['all','main','checkout'] },
+  { id:'e29x', from:'XAC_NHAN_DON', to:'XU_LY_COC', sc:'0,1', dc:'0,N', label:'chinh_sach_hoan', flows:['all','checkout'] },
+  { id:'e31', from:'HOA_DON_PHONG', to:'CHI_TIET_HOA_DON_PHONG', sc:'1,1', dc:'0,N', label:'gom_dong_phi', flows:['all','main','checkout','inventory','package'] },
+  { id:'e32', from:'HOA_DON_PHONG', to:'DIEU_CHINH_HOA_DON', sc:'1,1', dc:'0,N', label:'co_dieu_chinh', flows:['all','audit','checkout'] },
+  { id:'e35', from:'XU_LY_COC', to:'CHI_TIET_HOA_DON_TONG', sc:'0,N', dc:'0,1', label:'can_coc_vao', flows:['all','main','checkout'] },
+  { id:'e36', from:'LUOT_LUU_TRU', to:'KHOAN_THU', sc:'1,1', dc:'0,N', label:'thu_theo_luot', flows:['all','main','checkout'] },
+  { id:'e36t', from:'LUOT_LUU_TRU', to:'HOA_DON_TONG', sc:'1,1', dc:'0,N', label:'quyet_toan_luot', flows:['all','main','checkout'] },
+  { id:'e38', from:'KHOAN_THU', to:'PHAN_BO_THU', sc:'1,1', dc:'0,N', label:'chia_phan_bo', flows:['all','main','checkout'] },
+  { id:'e39', from:'CHI_TIET_HOA_DON_TONG', to:'PHAN_BO_THU', sc:'1,1', dc:'0,N', label:'pb_vao_chi_tiet', flows:['all','main','checkout'] },
+
+  // === TV5 Roles, Departments, Staff, Audit ===
+  { id:'e_pc1', from:'NHAN_VIEN', to:'PHAN_CONG_VAI_TRO', sc:'1,1', dc:'0,N', label:'duoc_phan_cong', flows:['all','audit'] },
+  { id:'e_pc2', from:'VAI_TRO', to:'PHAN_CONG_VAI_TRO', sc:'1,1', dc:'0,N', label:'gan_vai_tro', flows:['all','audit'] },
+  { id:'e_pc3', from:'BO_PHAN', to:'PHAN_CONG_VAI_TRO', sc:'0,1', dc:'0,N', label:'thuoc_bo_phan', flows:['all','audit'] },
+  { id:'e41', from:'NHAN_VIEN', to:'NHAT_KY_KIEM_TOAN', sc:'0,1', dc:'0,N', label:'nv_audit', flows:['all','audit'] },
+  { id:'e41k', from:'KHACH_HANG', to:'NHAT_KY_KIEM_TOAN', sc:'0,1', dc:'0,N', label:'kh_audit', flows:['all','audit'] }
+];
+
+const FLOWS = {
+  main: {
+    title: '★ Luồng dữ liệu chính (luoc-do-quan-he-tong.md)',
+    desc: 'KHACH_HANG → LUOT_LUU_TRU → DON_DAT_PHONG → CHANG_LUU_TRU → HOA_DON_PHONG → CHI_TIET_HOA_DON_TONG ← HOA_DON_TONG.',
+    nodes: ['KHACH_HANG','LUOT_LUU_TRU','DON_DAT_PHONG','XAC_NHAN_DON','CHANG_LUU_TRU','HOA_DON_PHONG','CHI_TIET_HOA_DON_PHONG','CHI_TIET_HOA_DON_TONG','HOA_DON_TONG','KHOAN_COC','XU_LY_COC','KHOAN_THU','PHAN_BO_THU','VAN_HANH_PHONG'],
+    steps: [
+      { label: '① Khách hàng & Lượt', focus: ['KHACH_HANG','LUOT_LUU_TRU','DON_DAT_PHONG'],
+        detail: 'Một khách có nhiều lượt; một lượt tạo thành công có ít nhất một đơn đặt phòng (1,N).' },
+      { label: '② Xác nhận & Chặng', focus: ['DON_DAT_PHONG','XAC_NHAN_DON','CHANG_LUU_TRU'],
+        detail: 'Một đơn có 0..N bản XAC_NHAN_DON (khi đổi phương án trước check-in) và 0..N chặng nối tiếp.' },
+      { label: '③ Hóa đơn phòng', focus: ['CHANG_LUU_TRU','HOA_DON_PHONG','CHI_TIET_HOA_DON_PHONG'],
+        detail: 'Mỗi chặng có 0..1 HOA_DON_PHONG; CHI_TIET_HOA_DON_PHONG (PK ma_dong_hd) chứa dòng TIEN_PHONG_DEM, TIEN_GOI hoặc PHI_PHAT_SINH.' },
+      { label: '④ Quyết toán & Phân bổ', focus: ['LUOT_LUU_TRU','HOA_DON_PHONG','CHI_TIET_HOA_DON_TONG','HOA_DON_TONG','KHOAN_THU','PHAN_BO_THU','XU_LY_COC'],
+        detail: 'HOA_DON_TONG nối thẳng LUOT_LUU_TRU (bỏ ma_thu). PHAN_BO_THU (PK 3 cột) và XU_LY_COC (khi cấn) cùng trỏ cặp khóa của CHI_TIET_HOA_DON_TONG.' }
+    ]
+  },
+  schedule: {
+    title: '1. Vận hành (BAN_GIAO / DON / BT) & VIEW LICH_PHONG',
+    desc: 'Một ô VAN_HANH_PHONG duy nhất với 3 loại phiếu, FK tự tham chiếu ma_phieu_ban_giao (tối đa 1 phiếu dọn/bàn giao), 2 vai trò phòng nguồn/đích và 2 vai trò chặng nguồn/đích.',
+    nodes: ['PHONG','HANG_PHONG','DON_DAT_PHONG','LUOT_GIU_PHONG','XAC_NHAN_DON','CHANG_LUU_TRU','VAN_HANH_PHONG','SU_CO_PHONG','LICH_PHONG'],
+    steps: [
+      { label: 'B1. Giữ 30p & Xác nhận', focus: ['DON_DAT_PHONG','LUOT_GIU_PHONG','XAC_NHAN_DON','PHONG','LICH_PHONG'],
+        detail: 'LUOT_GIU_PHONG lưu luc_khach_dong_y?, don_gia_dem_da_bao? và UK có lọc khi XAC_NHAN_DAT.' },
+      { label: 'B2. Phiếu BAN_GIAO → DON (tự FK)', focus: ['PHONG','CHANG_LUU_TRU','VAN_HANH_PHONG','LICH_PHONG'],
+        detail: 'VAN_HANH_PHONG có phòng nguồn/đích, chặng nguồn/đích và tự FK ma_phieu_ban_giao (0,1 — 0,1) đảm bảo tối đa 1 phiếu dọn cho mỗi bàn giao. LICH_PHONG đọc BT và BAN_GIAO để đổi phòng còn chiếm trong chặng gói.' },
+      { label: 'B3. Bảo trì & Sự cố', focus: ['PHONG','SU_CO_PHONG','VAN_HANH_PHONG','LICH_PHONG'],
+        detail: 'SU_CO_PHONG tách riêng và nối tùy chọn từ VAN_HANH_PHONG (loai_phieu = BT).' }
+    ]
+  },
+  change: {
+    title: '2. Phương án đổi phòng (TV2), Báo giá đêm (BR40) & Cấm đổi hạng (BR41)',
+    desc: 'PHUONG_AN_DOI_PHONG do TV2 chủ trì, bỏ ma_hang_de_xuat (lấy hạng qua phòng đề xuất). BANG_GIA_PHONG áp BR40; PHONG áp BR41.',
+    nodes: ['KHACH_HANG','DON_DAT_PHONG','YEU_CAU_THAY_DOI','PHUONG_AN_DOI_PHONG','SU_CO_PHONG','LICH_SU_LIEN_HE','XAC_NHAN_DON','HANG_PHONG','BANG_GIA_PHONG','PHONG'],
+    steps: [
+      { label: 'B1. Phương án đổi (TV2)', focus: ['DON_DAT_PHONG','YEU_CAU_THAY_DOI','SU_CO_PHONG','PHUONG_AN_DOI_PHONG','PHONG'],
+        detail: 'Nối bắt buộc DON_DAT_PHONG, tùy chọn YEU_CAU_THAY_DOI & SU_CO_PHONG; lấy hạng qua ma_phong_de_xuat, tách riêng kq_phan_hoi? và kq_ap_dung?.' },
+      { label: 'B2. Báo giá BR40', focus: ['HANG_PHONG','BANG_GIA_PHONG','DON_DAT_PHONG','XAC_NHAN_DON'],
+        detail: 'BR40: đếm đêm lễ & thường trong [ngày đến, ngày đi), chọn loại nhiều hơn áp 1 đơn giá; nếu bằng nhau áp giá lễ và tặng kèm dịch vụ 0đ (PHAT_SINH_CHANG.tinh_phi = 0).' },
+      { label: 'B3. Cấm đổi hạng BR41', focus: ['HANG_PHONG','PHONG'],
+        detail: 'BR41: Quản lý chỉ đổi PHONG.ma_hang khi phòng trống, không có khách ở, lượt giữ còn hạn, đơn đặt trước hay bảo trì đang/đã lên lịch.' }
+    ]
+  },
+  checkout: {
+    title: '3. Hóa đơn tổng (bỏ ma_thu), PHAN_BO_THU (PK 3 cột) & XU_LY_COC',
+    desc: 'HOA_DON_TONG nối trực tiếp LUOT_LUU_TRU. Cả PHAN_BO_THU lẫn XU_LY_COC (khi cấn) đều dẫn chiếu cặp khóa ghép của CHI_TIET_HOA_DON_TONG.',
+    nodes: ['LUOT_LUU_TRU','DON_DAT_PHONG','XAC_NHAN_DON','CHANG_LUU_TRU','KHOAN_COC','XU_LY_COC','HOA_DON_PHONG','CHI_TIET_HOA_DON_PHONG','DIEU_CHINH_HOA_DON','HOA_DON_TONG','CHI_TIET_HOA_DON_TONG','KHOAN_THU','PHAN_BO_THU','PHAT_SINH_CHANG'],
+    steps: [
+      { label: 'B1. Hóa đơn phòng & Chi tiết', focus: ['CHANG_LUU_TRU','HOA_DON_PHONG','CHI_TIET_HOA_DON_PHONG','PHAT_SINH_CHANG'],
+        detail: 'CHI_TIET_HOA_DON_PHONG (PK ma_dong_hd): tối đa 1 dòng TIEN_PHONG_DEM/HĐ, tối đa 1 dòng TIEN_GOI/ma_xac_nhan_goi, tối đa 1 dòng/ma_phat_sinh. Dịch vụ tặng 0đ tra qua HĐ phòng -> chặng -> phát sinh.' },
+      { label: 'B2. Quyết toán & Phân bổ 3 khóa', focus: ['LUOT_LUU_TRU','HOA_DON_TONG','CHI_TIET_HOA_DON_TONG','KHOAN_THU','PHAN_BO_THU','XU_LY_COC'],
+        detail: 'HOA_DON_TONG nối ma_luot (không còn ma_thu). KHOAN_THU (1,1 — 0,N) -> PHAN_BO_THU với PK ghép 3 cột (ma_khoan_thu, ma_hoa_don_tong, ma_hoa_don_phong). XU_LY_COC chỉ dẫn chiếu cặp (ma_hd_tong, ma_hd_phong) khi cấn.' }
+    ]
+  },
+  inventory: {
+    title: '4. Kho (CHI_TIET_CHUNG_TU_KHO) & Phát sinh chặng',
+    desc: 'VAT_TU và DICH_VU tách riêng; VAT_TU_DICH_VU là VIEW báo cáo. Một dòng xuất bán dẫn chiếu tối đa 1 lần sang PHAT_SINH_CHANG.',
+    nodes: ['VAT_TU','DICH_VU','VAT_TU_DICH_VU','CHUNG_TU_KHO','CHI_TIET_CHUNG_TU_KHO','PHAT_SINH_CHANG','CHANG_LUU_TRU','CHI_TIET_HOA_DON_PHONG','HOA_DON_PHONG'],
+    steps: [
+      { label: 'B1. Kho & Chi tiết chứng từ', focus: ['VAT_TU','CHUNG_TU_KHO','CHI_TIET_CHUNG_TU_KHO','PHAT_SINH_CHANG'],
+        detail: 'CHI_TIET_CHUNG_TU_KHO (đổi từ CT_CHUNG_TU_KHO) nối 0,1 — 0,1 sang PHAT_SINH_CHANG qua UK có lọc ma_dong_kho.' },
+      { label: 'B2. Tính phí 1 lần', focus: ['PHAT_SINH_CHANG','CHI_TIET_HOA_DON_PHONG','HOA_DON_PHONG'],
+        detail: 'Chỉ phát sinh tính phí đã xác nhận mới lên CHI_TIET_HOA_DON_PHONG đúng 1 lần qua UK có lọc ma_phat_sinh.' }
+    ]
+  },
+  audit: {
+    title: '5. Phản hồi (FK ghép), Sự cố → Bồi thường, Vai trò/Bộ phận & Audit',
+    desc: 'Chuẩn hóa VAI_TRO / BO_PHAN / PHAN_CONG_VAI_TRO và XU_LY_SU_CO / BOI_THUONG_SU_CO; PHAN_HOI dùng FK ghép (ma_luot, ma_don?).',
+    nodes: ['KHACH_HANG','LUOT_LUU_TRU','DON_DAT_PHONG','PHAN_HOI','SU_CO_PHONG','PHUONG_AN_DOI_PHONG','XU_LY_SU_CO','BOI_THUONG_SU_CO','DIEU_CHINH_HOA_DON','HOA_DON_PHONG','BO_PHAN','VAI_TRO','PHAN_CONG_VAI_TRO','NHAN_VIEN','NHAT_KY_KIEM_TOAN'],
+    steps: [
+      { label: 'B1. Phản hồi (bỏ diem_dg)', focus: ['LUOT_LUU_TRU','DON_DAT_PHONG','PHAN_HOI','SU_CO_PHONG'],
+        detail: 'PHAN_HOI bắt buộc thuộc LUOT_LUU_TRU, tùy chọn gắn đơn trong cùng lượt qua FK ghép (ma_luot, ma_don?) -> DON_DAT_PHONG(ma_luot, ma_don).' },
+      { label: 'B2. Xử lý sự cố & Bồi thường', focus: ['SU_CO_PHONG','XU_LY_SU_CO','PHAN_HOI','BOI_THUONG_SU_CO','DIEU_CHINH_HOA_DON'],
+        detail: 'BOI_THUONG_SU_CO có ít nhất 1 nguồn (XU_LY_SU_CO hoặc PHAN_HOI) và nối tùy chọn sang DIEU_CHINH_HOA_DON (TV4).' },
+      { label: 'B3. Phân công vai trò & Audit', focus: ['BO_PHAN','VAI_TRO','PHAN_CONG_VAI_TRO','NHAN_VIEN','KHACH_HANG','NHAT_KY_KIEM_TOAN'],
+        detail: 'NHAN_VIEN phân công qua PHAN_CONG_VAI_TRO (VAI_TRO + BO_PHAN); NHAT_KY_KIEM_TOAN ghi vết thao tác của cả nhân viên và khách.' }
+    ]
+  },
+  package: {
+    title: '6. Gói lưu trú (Phiên bản) → XAC_NHAN_DON → Dòng TIEN_GOI',
+    desc: 'Chuỗi GOI_LUU_TRU → XAC_NHAN_DON → CHI_TIET_HOA_DON_PHONG (dòng TIEN_GOI); hạn mức thuoc_goi/tinh_phi cộng dồn cả kỳ gói (đổi A → C không reset).',
+    nodes: ['HANG_PHONG','GOI_LUU_TRU','CHI_TIET_GOI','DICH_VU','LUOT_GIU_PHONG','PHUONG_AN_DOI_PHONG','DON_DAT_PHONG','XAC_NHAN_DON','CHANG_LUU_TRU','VAN_HANH_PHONG','PHAT_SINH_CHANG','HOA_DON_PHONG','CHI_TIET_HOA_DON_PHONG'],
+    steps: [
+      { label: 'B1. Phiên bản gói & Xác nhận', focus: ['HANG_PHONG','GOI_LUU_TRU','CHI_TIET_GOI','DICH_VU','LUOT_GIU_PHONG','XAC_NHAN_DON'],
+        detail: 'GOI_LUU_TRU (v1) nối N-N DICH_VU qua CHI_TIET_GOI. XAC_NHAN_DON chốt phiên bản gói, giá gói và chính sách hoàn/cọc.' },
+      { label: 'B2. Dòng TIEN_GOI (1 lần)', focus: ['XAC_NHAN_DON','HOA_DON_PHONG','CHI_TIET_HOA_DON_PHONG'],
+        detail: 'CHI_TIET_HOA_DON_PHONG có FK,UK có lọc ma_xac_nhan_goi -> truy đúng bản xác nhận và chỉ tính tiền gói 1 lần.' },
+      { label: 'B3. Đổi A → C & Hạn mức cả kỳ', focus: ['CHANG_LUU_TRU','VAN_HANH_PHONG','PHAT_SINH_CHANG','CHI_TIET_HOA_DON_PHONG'],
+        detail: 'Đổi phòng trong kỳ gói giữ nguyên chặng & hóa đơn, lập VAN_HANH_PHONG (BAN_GIAO + DON). Chuyến 1 ở A (thuoc_goi=1, tinh_phi=0), chuyến 2 ở C (tinh_phi=1) tính thêm.' }
+    ]
+  }
+};
+
+const svgNS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs = {}, parent = null) {
+  const node = document.createElementNS(svgNS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+let currentFlow = 'all';
+let currentStepIdx = -1;
+let currentOwner = 'ALL';
+let selectedNodeId = 'DON_DAT_PHONG';
+let scale = 0.52, panX = 12, panY = 8;
+
+function getAnchor(a, b) {
+  const acx = a.x + a.w / 2, acy = a.y + a.h / 2;
+  const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2;
+  const dx = bcx - acx, dy = bcy - acy;
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    return dx >= 0 ? { x: a.x + a.w, y: acy, dir: [1, 0] } : { x: a.x, y: acy, dir: [-1, 0] };
+  }
+  return dy >= 0 ? { x: acx, y: a.y + a.h, dir: [0, 1] } : { x: acx, y: a.y, dir: [0, -1] };
+}
+
+function drawCrowsFoot(g, pt, dir, card, color) {
+  if (card === 'src' || card === 'VW') return;
+  const [dx, dy] = dir;
+  const px = -dy, py = dx;
+  const mk = (x1, y1, x2, y2) => el('line', { x1, y1, x2, y2, stroke: color, 'stroke-width': 1.4, 'stroke-linecap': 'round' }, g);
+  const { x, y } = pt;
+  if (card === '1,1') {
+    [7, 12].forEach(d => mk(x + dx*d - px*5.5, y + dy*d - py*5.5, x + dx*d + px*5.5, y + dy*d + py*5.5));
+  } else if (card === '0,1') {
+    mk(x + dx*7 - px*5.5, y + dy*7 - py*5.5, x + dx*7 + px*5.5, y + dy*7 + py*5.5);
+    el('circle', { cx: x + dx*14, cy: y + dy*14, r: 3.6, fill: '#ffffff', stroke: color, 'stroke-width': 1.4 }, g);
+  } else if (card === '1,N') {
+    const bx = x + dx*11, by = y + dy*11;
+    mk(bx, by, x + px*6, y + py*6);
+    mk(bx, by, x - px*6, y - py*6);
+    mk(x + dx*13 - px*5.5, y + dy*13 - py*5.5, x + dx*13 + px*5.5, y + dy*13 + py*5.5);
+  } else if (card === '0,N') {
+    const bx = x + dx*11, by = y + dy*11;
+    mk(bx, by, x + px*6, y + py*6);
+    mk(bx, by, x - px*6, y - py*6);
+    el('circle', { cx: x + dx*16, cy: y + dy*16, r: 3.6, fill: '#ffffff', stroke: color, 'stroke-width': 1.4 }, g);
+  }
+}
+
+function renderDiagram() {
+  const lanesLayer = document.getElementById('lanes-layer');
+  const edgesLayer = document.getElementById('edges-layer');
+  const nodesLayer = document.getElementById('nodes-layer');
+  lanesLayer.replaceChildren();
+  edgesLayer.replaceChildren();
+  nodesLayer.replaceChildren();
+
+  STAGES.forEach((st, i) => {
+    el('rect', { x: st.x, y: 16, width: st.w, height: 36, rx: 10, fill: '#ffffff', stroke: st.color, 'stroke-width': 1.5 }, lanesLayer);
+    const t = el('text', { x: st.x + st.w / 2, y: 39, 'text-anchor': 'middle', fill: st.color, 'font-size': 12.5, 'font-weight': 700 }, lanesLayer);
+    t.textContent = `${st.num}. ${st.title}`;
+    if (i < STAGES.length - 1) {
+      const nx = STAGES[i + 1].x;
+      const x1 = st.x + st.w + 8, x2 = nx - 10;
+      el('line', { x1, y1: 34, x2, y2: 34, stroke: '#103766', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, lanesLayer);
+      el('path', { d: `M ${x2 - 7} 28 L ${x2} 34 L ${x2 - 7} 40`, fill: 'none', stroke: '#103766', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, lanesLayer);
+    }
+  });
+
+  const sideCount = {};
+  const edgeAnchors = EDGES.filter(e => !e.isSelf).map(e => {
+    const a = NODE_MAP[e.from], b = NODE_MAP[e.to];
+    const p1 = getAnchor(a, b);
+    const p2 = getAnchor(b, a);
+    const k1 = `${e.from}_${p1.dir[0]}_${p1.dir[1]}`;
+    const k2 = `${e.to}_${p2.dir[0]}_${p2.dir[1]}`;
+    sideCount[k1] = (sideCount[k1] || 0) + 1;
+    sideCount[k2] = (sideCount[k2] || 0) + 1;
+    return { e, a, b, p1, p2, k1, k2 };
+  });
+
+  const sideIdx = {};
+  edgeAnchors.forEach(item => {
+    const { e, a, b, p1, p2, k1, k2 } = item;
+    sideIdx[k1] = (sideIdx[k1] || 0) + 1;
+    sideIdx[k2] = (sideIdx[k2] || 0) + 1;
+    const c1 = sideCount[k1], i1 = sideIdx[k1];
+    const c2 = sideCount[k2], i2 = sideIdx[k2];
+    if (p1.dir[0] !== 0) p1.y = a.y + HEAD_H + ((a.h - HEAD_H) * i1) / (c1 + 1);
+    else p1.x = a.x + (a.w * i1) / (c1 + 1);
+    if (p2.dir[0] !== 0) p2.y = b.y + HEAD_H + ((b.h - HEAD_H) * i2) / (c2 + 1);
+    else p2.x = b.x + (b.w * i2) / (c2 + 1);
+
+    const g = el('g', { class: 'edge-g', 'data-id': e.id, 'data-from': e.from, 'data-to': e.to }, edgesLayer);
+    const s1x = p1.x + p1.dir[0] * 18, s1y = p1.y + p1.dir[1] * 18;
+    const s2x = p2.x + p2.dir[0] * 18, s2y = p2.y + p2.dir[1] * 18;
+    let d;
+    if (p1.dir[0] !== 0 && p2.dir[0] !== 0) {
+      const mx = (s1x + s2x) / 2;
+      d = `M ${p1.x} ${p1.y} L ${mx} ${p1.y} L ${mx} ${p2.y} L ${p2.x} ${p2.y}`;
+    } else if (p1.dir[1] !== 0 && p2.dir[1] !== 0) {
+      const my = (s1y + s2y) / 2;
+      d = `M ${p1.x} ${p1.y} L ${p1.x} ${my} L ${p2.x} ${my} L ${p2.x} ${p2.y}`;
+    } else if (p1.dir[0] !== 0) {
+      d = `M ${p1.x} ${p1.y} L ${p2.x} ${p1.y} L ${p2.x} ${p2.y}`;
+    } else {
+      d = `M ${p1.x} ${p1.y} L ${p1.x} ${p2.y} L ${p2.x} ${p2.y}`;
+    }
+    const cls = e.isView ? 'edge-path view-edge' : (e.isSpine ? 'edge-path spine-edge' : 'edge-path');
+    el('path', { d, class: cls }, g);
+    const col = e.isView ? '#7c3aed' : (e.isSpine ? '#103766' : '#334155');
+    drawCrowsFoot(g, p1, p1.dir, e.sc, col);
+    drawCrowsFoot(g, p2, p2.dir, e.dc, col);
+
+    const lx = (p1.x + p2.x) / 2;
+    const ly = (p1.y + p2.y) / 2 - 4;
+    const lw = e.label.length * 6.0 + 8;
+    el('rect', { x: lx - lw/2, y: ly - 8.5, width: lw, height: 13, rx: 4, class: 'edge-label-bg' }, g);
+    const txt = el('text', { x: lx, y: ly + 1, 'text-anchor': 'middle', class: 'edge-label' }, g);
+    txt.textContent = e.label;
+
+    if (!e.isView) {
+      const t1 = el('text', {
+        x: p1.x + p1.dir[0]*23 + (p1.dir[1] !== 0 ? 12 : 0),
+        y: p1.y + p1.dir[1]*21 + (p1.dir[0] !== 0 ? -7 : 3),
+        'text-anchor': 'middle', class: 'card-label'
+      }, g);
+      t1.textContent = e.sc;
+      const t2 = el('text', {
+        x: p2.x + p2.dir[0]*23 + (p2.dir[1] !== 0 ? 12 : 0),
+        y: p2.y + p2.dir[1]*21 + (p2.dir[0] !== 0 ? -7 : 3),
+        'text-anchor': 'middle', class: 'card-label'
+      }, g);
+      t2.textContent = e.dc;
+    }
+  });
+
+  // Self-referencing edge (VAN_HANH_PHONG.ma_phieu_ban_giao)
+  EDGES.filter(e => e.isSelf).forEach(e => {
+    const a = NODE_MAP[e.from];
+    const g = el('g', { class: 'edge-g', 'data-id': e.id, 'data-from': e.from, 'data-to': e.to }, edgesLayer);
+    const x0 = a.x + a.w, y1 = a.y + 42, y2 = a.y + 82, xr = x0 + 38;
+    const d = `M ${x0} ${y1} L ${xr} ${y1} L ${xr} ${y2} L ${x0} ${y2}`;
+    el('path', { d, class: 'edge-path' }, g);
+    drawCrowsFoot(g, { x: x0, y: y1 }, [1, 0], e.sc, '#334155');
+    drawCrowsFoot(g, { x: x0, y: y2 }, [1, 0], e.dc, '#334155');
+    const lw = e.label.length * 6.0 + 8;
+    el('rect', { x: xr - lw/2 + 12, y: (y1+y2)/2 - 7, width: lw, height: 13, rx: 4, class: 'edge-label-bg' }, g);
+    const txt = el('text', { x: xr + 12, y: (y1+y2)/2 + 2.5, 'text-anchor': 'middle', class: 'edge-label' }, g);
+    txt.textContent = e.label;
+  });
+
+  NODES.forEach(n => {
+    const meta = OWNER_META[n.owner];
+    const isView = n.owner === 'VIEW';
+    const g = el('g', { class: 'entity-g', 'data-id': n.id, 'data-owner': n.owner, tabindex: '0' }, nodesLayer);
+
+    el('rect', {
+      x: n.x, y: n.y, width: n.w, height: n.h, rx: 8,
+      fill: isView ? meta.bg : '#ffffff',
+      stroke: meta.color,
+      'stroke-width': n.spine ? 2.2 : 1.5,
+      'stroke-dasharray': isView ? '6 4' : 'none',
+      class: 'box-border'
+    }, g);
+
+    el('rect', { x: n.x, y: n.y, width: n.w, height: HEAD_H, rx: 8, fill: meta.color }, g);
+    el('rect', { x: n.x, y: n.y + HEAD_H - 8, width: n.w, height: 8, fill: meta.color }, g);
+    const titleTxt = el('text', { x: n.x + 9, y: n.y + 16.5, fill: '#ffffff', 'font-size': 11, 'font-weight': 700 }, g);
+    titleTxt.textContent = isView ? `<<VIEW>> ${n.id}` : n.id;
+
+    const ownerBadge = el('text', {
+      x: n.x + n.w - 8, y: n.y + 16.5, fill: 'rgba(255,255,255,0.9)',
+      'text-anchor': 'end', 'font-size': 9.5, 'font-weight': 700, 'font-family': 'ui-monospace, monospace'
+    }, g);
+    ownerBadge.textContent = n.owner;
+
+    el('line', { x1: n.x + 48, y1: n.y + HEAD_H, x2: n.x + 48, y2: n.y + n.h, stroke: '#cbd5e1', 'stroke-width': 1 }, g);
+
+    n.cols.forEach(([k, col], idx) => {
+      const ry = n.y + HEAD_H + idx * ROW_H + 13;
+      if (k) {
+        const kt = el('text', {
+          x: n.x + 24, y: ry, 'text-anchor': 'middle',
+          'font-size': 9.5, 'font-weight': 700, 'font-family': 'ui-monospace, monospace',
+          fill: k.includes('PK') ? '#1e40af' : (k.includes('FK') ? '#92400e' : '#475569')
+        }, g);
+        kt.textContent = k;
+      }
+      const ct = el('text', {
+        x: n.x + 54, y: ry,
+        'font-size': 10.5, 'font-weight': k.includes('PK') ? 700 : 400,
+        'text-decoration': k.includes('PK') ? 'underline' : 'none',
+        'font-family': 'ui-monospace, monospace', fill: '#0f172a'
+      }, g);
+      ct.textContent = col;
+    });
+
+    g.addEventListener('click', ev => { ev.stopPropagation(); selectNode(n.id); });
+    g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectNode(n.id); } });
+  });
+}
+
+function updateTransform() {
+  document.getElementById('viewport').setAttribute('transform', `translate(${panX}, ${panY}) scale(${scale})`);
+  document.getElementById('zoom-pct').textContent = `${Math.round(scale * 100)}%`;
+}
+
+function fitToView() {
+  const area = document.getElementById('canvas-area');
+  const rect = area.getBoundingClientRect();
+  const sx = (rect.width - 20) / 2140;
+  const sy = (rect.height - 20) / 1380;
+  scale = Math.max(0.28, Math.min(1.15, Math.min(sx, sy)));
+  panX = Math.max(6, (rect.width - 2140 * scale) / 2);
+  panY = Math.max(6, (rect.height - 1380 * scale) / 2);
+  updateTransform();
+}
+
+function applyHighlights() {
+  let activeNodes = null;
+  if (currentFlow !== 'all') {
+    const f = FLOWS[currentFlow];
+    activeNodes = new Set(currentStepIdx >= 0 ? f.steps[currentStepIdx].focus : f.nodes);
+  }
+  document.querySelectorAll('.entity-g').forEach(g => {
+    const id = g.dataset.id, owner = g.dataset.owner;
+    let dim = false;
+    if (activeNodes && !activeNodes.has(id)) dim = true;
+    if (currentOwner !== 'ALL' && owner !== currentOwner) dim = true;
+    g.classList.toggle('dimmed', dim);
+    g.classList.toggle('selected', id === selectedNodeId);
+  });
+  document.querySelectorAll('.edge-g').forEach(g => {
+    const from = g.dataset.from, to = g.dataset.to;
+    const edge = EDGES.find(x => x.id === g.dataset.id);
+    let dim = false, hi = false;
+    if (activeNodes) {
+      const both = activeNodes.has(from) && activeNodes.has(to);
+      const inFlow = edge.flows.includes(currentFlow);
+      dim = !(both && (currentStepIdx >= 0 || inFlow));
+      hi = !dim;
+    } else if (currentOwner !== 'ALL') {
+      dim = !(NODE_MAP[from].owner === currentOwner || NODE_MAP[to].owner === currentOwner);
+    } else if (selectedNodeId) {
+      hi = (from === selectedNodeId || to === selectedNodeId);
+    }
+    g.classList.toggle('dimmed', dim);
+    g.classList.toggle('highlight', hi);
+  });
+}
+
+function selectNode(id) {
+  selectedNodeId = id;
+  const n = NODE_MAP[id];
+  if (!n) return;
+  const meta = OWNER_META[n.owner];
+  document.getElementById('ins-title').textContent = n.id;
+  const badges = document.getElementById('ins-badges');
+  badges.replaceChildren();
+  const b1 = document.createElement('span');
+  b1.className = 'badge'; b1.style.background = meta.color; b1.textContent = meta.name;
+  const b2 = document.createElement('span');
+  b2.className = 'badge badge-type'; b2.textContent = n.type;
+  badges.append(b1, b2);
+
+  document.getElementById('ins-note').textContent = n.note;
+
+  const colsEl = document.getElementById('ins-cols');
+  colsEl.replaceChildren();
+  n.cols.forEach(([k, name]) => {
+    const row = document.createElement('div'); row.className = 'col-row';
+    const key = document.createElement('span');
+    key.className = 'col-key' + (k.includes('PK') ? ' pk' : k.includes('FK') ? ' fk' : k.includes('UK') || k.includes('UQ') ? ' uk' : '');
+    key.textContent = k || '—';
+    const cn = document.createElement('span'); cn.className = 'col-name'; cn.textContent = name;
+    row.append(key, cn); colsEl.appendChild(row);
+  });
+
+  const relsEl = document.getElementById('ins-rels');
+  relsEl.replaceChildren();
+  const related = EDGES.filter(e => e.from === id || e.to === id);
+  if (related.length === 0) {
+    const empty = document.createElement('div'); empty.className = 'rel-item';
+    empty.textContent = 'Tra cứu theo ngày lịch (LICH_NGAY_LE) hoặc dẫn xuất.';
+    relsEl.appendChild(empty);
+  } else {
+    related.forEach(e => {
+      const div = document.createElement('div'); div.className = 'rel-item';
+      const strong = document.createElement('strong');
+      strong.textContent = `${e.from} (${e.sc}) — ${e.to} (${e.dc})`;
+      const br = document.createElement('br');
+      const sp = document.createElement('span'); sp.textContent = `Nhãn: ${e.label}`;
+      div.append(strong, br, sp); relsEl.appendChild(div);
+    });
+  }
+  applyHighlights();
+}
+
+function renderFlowBanner() {
+  const banner = document.getElementById('flow-banner');
+  if (currentFlow === 'all') { banner.classList.remove('visible'); return; }
+  const f = FLOWS[currentFlow];
+  banner.classList.add('visible');
+  document.getElementById('fb-title').textContent = f.title;
+  document.getElementById('fb-desc').textContent = f.desc;
+  const stepsEl = document.getElementById('fb-steps');
+  stepsEl.replaceChildren();
+
+  const allPill = document.createElement('button');
+  allPill.type = 'button';
+  allPill.className = 'step-pill' + (currentStepIdx === -1 ? ' active' : '');
+  allPill.textContent = 'Toàn luồng';
+  allPill.addEventListener('click', () => { currentStepIdx = -1; renderFlowBanner(); applyHighlights(); });
+  stepsEl.appendChild(allPill);
+
+  f.steps.forEach((st, idx) => {
+    const p = document.createElement('button');
+    p.type = 'button';
+    p.className = 'step-pill' + (currentStepIdx === idx ? ' active' : '');
+    p.textContent = st.label;
+    p.addEventListener('click', () => {
+      currentStepIdx = idx;
+      if (st.focus.length > 0) selectNode(st.focus[0]);
+      renderFlowBanner();
+      applyHighlights();
+    });
+    stepsEl.appendChild(p);
+  });
+
+  document.getElementById('fb-step-detail').textContent =
+    currentStepIdx >= 0 ? f.steps[currentStepIdx].detail : 'Bấm từng bước phía trên để mô phỏng thứ tự dữ liệu chạy trên sơ đồ.';
+}
+
+document.querySelectorAll('#flow-tabs .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#flow-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFlow = btn.dataset.flow;
+    currentStepIdx = -1;
+    currentOwner = 'ALL';
+    document.querySelectorAll('#owner-filters .chip').forEach(c => c.classList.toggle('active', c.dataset.owner === 'ALL'));
+    renderFlowBanner();
+    applyHighlights();
+  });
+});
+
+document.querySelectorAll('#owner-filters .chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#owner-filters .chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    currentOwner = btn.dataset.owner;
+    applyHighlights();
+  });
+});
+
+const area = document.getElementById('canvas-area');
+let dragging = false, startX = 0, startY = 0;
+area.addEventListener('mousedown', e => {
+  if (e.target.closest('.flow-banner') || e.target.closest('.entity-g')) return;
+  dragging = true; startX = e.clientX - panX; startY = e.clientY - panY;
+});
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  panX = e.clientX - startX; panY = e.clientY - startY;
+  updateTransform();
+});
+window.addEventListener('mouseup', () => { dragging = false; });
+area.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.1 : 0.91;
+  scale = Math.max(0.24, Math.min(1.6, scale * factor));
+  updateTransform();
+}, { passive: false });
+
+document.getElementById('btn-zoom-in').addEventListener('click', () => { scale = Math.min(1.6, scale * 1.15); updateTransform(); });
+document.getElementById('btn-zoom-out').addEventListener('click', () => { scale = Math.max(0.24, scale * 0.87); updateTransform(); });
+document.getElementById('btn-fit').addEventListener('click', fitToView);
+window.addEventListener('resize', fitToView);
+
+renderDiagram();
+selectNode('DON_DAT_PHONG');
+fitToView();
+</script>
+</body>
+</html>
