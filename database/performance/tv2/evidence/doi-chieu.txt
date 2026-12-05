@@ -1,0 +1,19 @@
+Đối chiếu thực tế giữa các lần chạy — SQL Server 05/12/2026
+Seed mặc định, T = 2026-12-04 10:00:00. 100000 đơn, 100000 lượt giữ, 20000 khách, 200 phòng, 100 lượt đang giữ.
+Mẫu-001 | hạng 1 | kỳ [2026-12-06, 2026-12-07) | giữ 09:59 | hết 10:29.
+Đối chiếu FileHash trước = sau và mọi lượt thăm dò = cùng SHA256. Q02 không có Mẫu-001.
+Q02|11F8A459652AD431E4AB4A4D15F326DF134FC92B676A47C20D741C4316A1CD96
+Q03|4F003D02692E5A0F8596C6E313ABA3598A248150D3D94C5379DC8D59F778D270
+Q04|267D248A3AF2F0D16A24657162F073264ECE81B1E71379EDF70AA2021B51D559
+
+name|compatibility_level|is_read_committed_snapshot_on|version
+----|-------------------|-----------------------------|-------
+HotelBooking_Seed_TV2_1ac6ec49|170|0|17.0.1000.7
+ten_bang|ten_chi_muc|row_count|used_kib
+--------|-----------|---------|--------
+DON_DAT_PHONG|IX_TV2_DON_cho_khach_ngay|100|16
+DON_DAT_PHONG|IX_TV2_DON_xac_nhan_phong_ky|0|0
+LUOT_GIU_PHONG|IX_TV2_GIU_don_het_han|100000|3200
+LUOT_GIU_PHONG|IX_TV2_GIU_het_han|100000|4000
+LUOT_GIU_PHONG|IX_TV2_GIU_phong_het_han|100000|3792
+Verified drop 5 → 0, recreate 0 → 5; 68 original indexes identical; full demo SQL exits 0.
