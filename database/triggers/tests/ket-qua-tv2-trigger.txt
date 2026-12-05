@@ -1,0 +1,340 @@
+SQL Server · Kiểm thử hai trigger TV2 · 05/12/2026
+Snapshot: DDL theo TV 001 + 002.
+Legacy: migrations 001–021 trên các bản sao tạm đổi đích sang DB thử.
+PR/Clock/Replay: cùng snapshot và hai trigger mới.
+Replay: check-in dùng bản sao thủ tục PR #18, mốc 14:05. Giữ và xác nhận dùng giờ thật.
+Clock: mốc BR26 lấy từ bản sao test 006. Không thay thủ tục chính.
+
+SUITE Snapshot HotelBooking_TV2_Proc_Trg_cd10f448_Snapshot
+RUN database/functions/001_function_tv2.sql
+RUN database/procedures/001_procedure_tv2.sql
+RUN database/triggers/001_trigger_tv2.sql
+RUN database/procedures/tests/001_fixture_tv2.sql
+db_thu|ngay_thu|moc_nap|so_trigger_ban_dau
+------|--------|-------|------------------
+HotelBooking_TV2_Proc_Trg_cd10f448_Snapshot|2026-12-05|2026-12-05 12:52:46.7810824|2
+RUN database/triggers/tests/002_kiem_thu_trigger_tv2.sql
+ca|dau_vao|mong_doi|thuc_te|ket_qua
+--|-------|--------|-------|-------
+A01|Đơn 1 chuyển CHO_XEP → CHO_KHACH_XAC_NHAN|1 log đúng khóa, cũ/mới, thời điểm và login SQL|1 log, đúng JSON, thời điểm và login SQL, không gán mã tác nhân|PASS
+A02|Một UPDATE chạm 3 đơn, chỉ đơn 1 và 2 đổi trạng thái|2 log mới, mỗi đơn giữ cặp trạng thái riêng|2 log đúng khóa 1 và 2, đơn 3 không sinh log|PASS
+A03|SET trang_thai = trang_thai; cập nhật riêng phòng|0 log mới|0 log mới|PASS
+A04|Đơn 3 đổi trạng thái trong BEGIN TRAN rồi ROLLBACK|Thấy 1 log trong giao dịch, sau rollback log và trạng thái quay lại|1 log trước rollback, 0 log mới sau rollback, đơn về CHO_XEP|PASS
+N01|Đơn 5, tổng 1.800.000 và cọc 540.000, lượt chưa kết thúc|Chấp nhận xác nhận trực tiếp lần 1|Lưu 1 bản, giá 1.800.000đ, cọc 540.000đ, lượt vẫn chưa kết thúc|PASS
+N02|Đơn 6, tổng chốt 1.800.001, cọc vẫn 540.000|53101 và không ghi xác nhận|Nhận mã 53101, giao dịch đã đóng|PASS
+N03|Đơn 7, tổng đúng 1.800.000, cọc sai 540.001|53101 và không ghi xác nhận|Nhận mã 53101, giao dịch đã đóng|PASS
+N04|Một INSERT ghi đơn 8 đúng và đơn 9 sai tổng|53101 và không ghi cả hai|Nhận mã 53101, giao dịch đã đóng|PASS
+N05|Phương án đổi phòng của đơn 5 đã đồng ý, bản 2 giá 2.100.000|Chấp nhận giá/cọc bản 2 khác báo giá lần đầu|Lưu bản 2, giá 2.100.000đ, cọc 630.000đ|PASS
+N06|UPDATE trực tiếp giá bản 1 đã ghi ở snapshot|53101, giá và cọc cũ nguyên vẹn|Nhận mã 53101, giao dịch đã đóng|PASS
+name
+----
+TR_TV2_DON_DAT_PHONG_audit_trang_thai
+TR_TV2_XAC_NHAN_DON_doi_chieu_bao_gia
+SUITE Snapshot EXIT 0
+SUITE Legacy HotelBooking_TV2_Proc_Trg_cd10f448_Legacy
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+
+(0 rows affected)
+
+(0 rows affected)
+
+(0 rows affected)
+
+(0 rows affected)
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+
+(0 rows affected)
+
+(0 rows affected)
+
+(0 rows affected)
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+
+(0 rows affected)
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+
+(0 rows affected)
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+
+(0 rows affected)
+
+(0 rows affected)
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+
+(0 rows affected)
+Changed database context to 'HotelBooking_TV2_Proc_Trg_cd10f448_Legacy'.
+
+(0 rows affected)
+
+(0 rows affected)
+
+(0 rows affected)
+
+(0 rows affected)
+RUN database/functions/001_function_tv2.sql
+RUN database/procedures/001_procedure_tv2.sql
+RUN database/triggers/001_trigger_tv2.sql
+RUN database/procedures/tests/001_fixture_tv2.sql
+db_thu|ngay_thu|moc_nap|so_trigger_ban_dau
+------|--------|-------|------------------
+HotelBooking_TV2_Proc_Trg_cd10f448_Legacy|2026-12-05|2026-12-05 12:52:52.4949421|10
+RUN database/triggers/tests/002_kiem_thu_trigger_tv2.sql
+ca|dau_vao|mong_doi|thuc_te|ket_qua
+--|-------|--------|-------|-------
+A01|Đơn 1 chuyển CHO_XEP → CHO_KHACH_XAC_NHAN|1 log đúng khóa, cũ/mới, thời điểm và login SQL|1 log, đúng JSON, thời điểm và login SQL, không gán mã tác nhân|PASS
+A02|Một UPDATE chạm 3 đơn, chỉ đơn 1 và 2 đổi trạng thái|2 log mới, mỗi đơn giữ cặp trạng thái riêng|2 log đúng khóa 1 và 2, đơn 3 không sinh log|PASS
+A03|SET trang_thai = trang_thai; cập nhật riêng phòng|0 log mới|0 log mới|PASS
+A04|Đơn 3 đổi trạng thái trong BEGIN TRAN rồi ROLLBACK|Thấy 1 log trong giao dịch, sau rollback log và trạng thái quay lại|1 log trước rollback, 0 log mới sau rollback, đơn về CHO_XEP|PASS
+N01|Đơn 5, tổng 1.800.000 và cọc 540.000, lượt chưa kết thúc|Chấp nhận xác nhận trực tiếp lần 1|Lưu 1 bản, giá 1.800.000đ, cọc 540.000đ, lượt vẫn chưa kết thúc|PASS
+N02|Đơn 6, tổng chốt 1.800.001, cọc vẫn 540.000|53101 và không ghi xác nhận|Nhận mã 53101, giao dịch đã đóng|PASS
+N03|Đơn 7, tổng đúng 1.800.000, cọc sai 540.001|53101 và không ghi xác nhận|Nhận mã 53101, giao dịch đã đóng|PASS
+N04|Một INSERT ghi đơn 8 đúng và đơn 9 sai tổng|53101 và không ghi cả hai|Nhận mã 53101, giao dịch đã đóng|PASS
+N05|Phương án đổi phòng của đơn 5 đã đồng ý, bản 2 giá 2.100.000|Chấp nhận giá/cọc bản 2 khác báo giá lần đầu|Lưu bản 2, giá 2.100.000đ, cọc 630.000đ|PASS
+N06|UPDATE trực tiếp giá bản 1 đã ghi ở snapshot|53101, giá và cọc cũ nguyên vẹn|Nhận mã 53101, giao dịch đã đóng|PASS
+name
+----
+TR_DON_DAT_PHONG_can_ban_xac_nhan
+TR_DON_DAT_PHONG_dieu_khoan_co_dinh
+TR_TV2_DON_DAT_PHONG_audit_trang_thai
+TR_TV2_XAC_NHAN_DON_doi_chieu_bao_gia
+TR_XAC_NHAN_DON_dieu_khoan_don
+TR_XAC_NHAN_DON_giu_ban_xac_nhan
+SUITE Legacy EXIT 0
+SUITE PR HotelBooking_TV2_Proc_Trg_cd10f448_PR
+RUN database/functions/001_function_tv2.sql
+RUN database/procedures/001_procedure_tv2.sql
+RUN database/triggers/001_trigger_tv2.sql
+RUN database/procedures/tests/001_fixture_tv2.sql
+db_thu|ngay_thu|moc_nap|so_trigger_ban_dau
+------|--------|-------|------------------
+HotelBooking_TV2_Proc_Trg_cd10f448_PR|2026-12-05|2026-12-05 12:52:54.7130642|2
+RUN database/procedures/tests/002_kiem_thu_tv2.sql
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+1|2026-12-05 13:22:55|1800000|540000|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+1|1|540000|540000
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+2|2026-12-05 13:22:56|1800000|1800000|LE|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+3|2026-12-05 13:22:56|1200000|0|THUONG|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+4|2026-12-05 13:22:56|1200000|0|THUONG|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+5|2026-12-05 13:22:56|1200000|0|THUONG|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+7|2026-12-05 13:22:56|1200000|0|THUONG|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+8|2026-12-05 13:22:56|1600000|1600000|LE|1
+ma_loi|thong_bao
+------|---------
+53000|TV2 cần chạy ngoài giao dịch và với IMPLICIT_TRANSACTIONS OFF.
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+2|2|1800000|1800000
+id|dau_vao|mong_doi|thuc_te|ket_qua
+--|-------|--------|-------|-------
+F01|Tổng 1.800.000; 5; 100|Cọc 0/30/100%; 1,5đ làm tròn thành 2đ|0, 540.000, 100; 1,5 → 2; 1,2 → 1; kiểm tra cả giá cực đại|PASS
+F02|Thiếu/sai loại kỳ, tiền, ngày hoặc hạng|Scalar NULL, TVF rỗng|NULL và tập rỗng đúng các trường hợp|PASS
+F03|Đơn gói 204, đã chuyển 14 → 15 giữ nguyên chặng|Phòng 14 khả dụng, 15 chặn theo kỳ còn lại|Chạy fixture và test sau 14:00, trước 01:00 hôm sau.|CHƯA CHẠY
+P01|Đơn 1, phòng 1, 2 đêm thường|Chờ xếp → chờ khách → xác nhận → đang ở; cọc 0|Chạy fixture và test sau 14:00, trước 01:00 hôm sau.|CHƯA CHẠY
+P02|Đơn 5, 3 đêm, phòng 5; 540.000đ của đơn 15|Thiếu cọc và cọc sai đơn cùng bị chặn 53027|Mã 53027, giao dịch đã đóng|PASS
+P03|Thêm đúng 540.000đ vào đơn 5|Xác nhận thành công đúng ngưỡng và giữ giá báo|Chốt 540.000đ, giá đêm 600.000đ|PASS
+P04|Đơn 6 gồm một đêm lễ, hai đêm thường|Giá đêm thường 600.000đ, cọc 100%; đã hoàn 1đ thì bị chặn|Mã 53027, giao dịch đã đóng|PASS
+P05|Đơn 7 chưa đồng ý, thử dùng lượt đó cho đơn 8|53024 và 53020|53024 và 53020; không tạo bản xác nhận|PASS
+P06|Đơn 9/10 chạm ngày, đơn 8 thử chồng phòng 12 đã giữ bởi 7|Hai kỳ chạm được giữ; kỳ chồng bị chặn 53006|Cả 9 và 10 có lượt giữ; 8 bị chặn 53006|PASS
+P07|Đơn 11, lượt có hạn bằng giây hiện tại|TVF chặn trước hạn và mở đúng hạn; xác nhận từ chối 53022|TVF so đúng hai mốc; 53022; hạn 2026-12-05T12:52:56|PASS
+P08|Đơn 21, chặn phòng 12 sau báo giá|53025 khi xác nhận lại lịch|Mã 53025, giao dịch đã đóng|PASS
+P09|Đơn 2, phòng 2 có phiếu CHO_DON|53039, đơn giữ nguyên đã xác nhận|Chạy fixture và test sau 14:00, trước 01:00 hôm sau.|CHƯA CHẠY
+P10|Đơn 3 confirm phòng 3, sau đó chặn bảo trì|53038, đơn giữ nguyên đã xác nhận|Chạy fixture và test sau 14:00, trước 01:00 hôm sau.|CHƯA CHẠY
+P11|Đơn 4 có lịch xác nhận, phòng 4 đang có khách|53037, đơn giữ nguyên đã xác nhận|Chạy fixture và test sau 14:00, trước 01:00 hôm sau.|CHƯA CHẠY
+P12|Gọi check-in lại đơn 1 đang có chặng mở; gọi confirm lần 2 đơn 5|53031 và 53021, vẫn chỉ có một chặng/xác nhận|Chạy fixture và test sau 14:00, trước 01:00 hôm sau.|CHƯA CHẠY
+P13|Đơn 19, 3 đêm thường, ngày đến mai, đơn không có ngày gửi|53007 và không ghi lượt giữ|Mã 53007, giao dịch đã đóng|PASS
+P14|Đơn 20, một đêm lễ và một đêm thường|Giá lễ 800.000đ, cọc 1.600.000đ, trả cờ quà BR40|800.000đ/đêm, cọc 1.600.000đ|PASS
+P15|Đơn 22 bị lỗi ở UPDATE đơn sau khi INSERT lượt giữ|53902; không còn lượt, trạng thái và giao dịch giữ nguyên|53902 xuất hiện sau INSERT; rollback về CHO_XEP và không còn lượt|PASS
+P16|Đơn 23 dùng gói hai đêm, phòng 6|Đọc giá gói 1.000.000đ; chặng trực tiếp không lưu giá đêm|Chạy fixture và test sau 14:00, trước 01:00 hôm sau.|CHƯA CHẠY
+P17|Đơn 24, phòng 13 không có dấu vết dọn|53039, chưa xác minh sẵn sàng|Chạy fixture và test sau 14:00, trước 01:00 hôm sau.|CHƯA CHẠY
+P18|Gọi khi caller có giao dịch và XACT_ABORT ON|Từ chối mà giao dịch caller vẫn committable|53000; giao dịch caller vẫn có thể commit trước khi test tự rollback|PASS
+P19|Đơn 6 nộp bù 1đ đã hoàn|Đủ đúng ngưỡng 100% sau đối soát|Chốt 1.800.000đ sau khi trừ 1đ hoàn và cộng 1đ nộp bù|PASS
+name
+----
+TR_TV2_DON_DAT_PHONG_audit_trang_thai
+TR_TV2_XAC_NHAN_DON_doi_chieu_bao_gia
+SUITE PR EXIT 0
+SUITE Clock HotelBooking_TV2_Proc_Trg_cd10f448_Clock
+RUN database/functions/001_function_tv2.sql
+RUN database/procedures/001_procedure_tv2.sql
+RUN database/triggers/001_trigger_tv2.sql
+RUN database/procedures/tests/001_fixture_tv2.sql
+db_thu|ngay_thu|moc_nap|so_trigger_ban_dau
+------|--------|-------|------------------
+HotelBooking_TV2_Proc_Trg_cd10f448_Clock|2026-12-05|2026-12-05 12:52:58.2037739|2
+RUN database/procedures/tests/006_han_nhan_phong_va_coc_tv2.sql
+COC-01 PASS: missing and future date
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+1|2026-12-05 13:22:58|1800000|540000|THUONG|0
+COC-02 PASS: three days before, 30%
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+2|2026-12-05 13:22:58|1800000|0|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+1|2|0|0
+COC-03 PASS: two days before, 0%; mismatch refused
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+3|2026-12-05 13:22:59|1200000|0|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+2|3|0|0
+ma_chang|ma_xac_nhan|ma_phong|gio_vao_thuc_te
+--------|-----------|--------|---------------
+207|2|1|2026-12-05 20:00:00
+CI-01 PASS: exactly +6h, no contact
+ma_chang|ma_xac_nhan|ma_phong|gio_vao_thuc_te
+--------|-----------|--------|---------------
+208|2|1|2026-12-06 01:59:59
+CI-02 PASS: +11:59:59, quote only
+CI-03 PASS: exactly +12h, refused
+CI-04 PASS: NO_SHOW before deadline, refused
+RUN database/triggers/tests/003_kiem_thu_luong_pr18.sql
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+4|2026-12-05 13:22:59|1200000|0|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+3|4|0|0
+ma_chang|ma_xac_nhan|ma_phong|gio_vao_thuc_te
+--------|-----------|--------|---------------
+209|3|10|2026-12-05 14:05:00
+ca|dau_vao|mong_doi|thuc_te|ket_qua
+--|-------|--------|-------|-------
+I01|Đơn 18, giữ + xác nhận giờ thật, check-in đồng hồ thử|Đang ở, một xác nhận khớp lượt, bốn log đúng cặp trạng thái|DANG_O; 1 xác nhận; 4 log; check-in tại 2026-12-05T14:05:00|PASS
+name
+----
+TR_TV2_DON_DAT_PHONG_audit_trang_thai
+TR_TV2_XAC_NHAN_DON_doi_chieu_bao_gia
+SUITE Clock EXIT 0
+
+SUITE Replay HotelBooking_TV2_Proc_Trg_cd10f448_Replay
+db_thu|ngay_thu|moc_nap|so_trigger_ban_dau
+------|--------|-------|------------------
+HotelBooking_TV2_Proc_Trg_cd10f448_Replay|2026-12-05|2026-12-05 12:53:43.1085602|2
+moc_check_in_mo_phong
+---------------------
+2026-12-05 14:05:00
+
+(1 rows affected)
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+1|2026-12-05 13:23:44|1200000|0|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+1|1|0|0
+ma_chang|ma_xac_nhan|ma_phong|gio_vao_thuc_te
+--------|-----------|--------|---------------
+207|1|1|2026-12-05 14:05:00
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+2|2026-12-05 13:23:44|1800000|540000|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+2|2|540000|540000
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+3|2026-12-05 13:23:45|1800000|1800000|LE|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+4|2026-12-05 13:23:45|1200000|0|THUONG|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+5|2026-12-05 13:23:45|1200000|0|THUONG|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+6|2026-12-05 13:23:45|1200000|0|THUONG|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+8|2026-12-05 13:23:45|1200000|0|THUONG|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+9|2026-12-05 13:23:45|1200000|0|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+3|9|0|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+10|2026-12-05 13:23:45|1200000|0|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+4|10|0|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+12|2026-12-05 13:23:45|1600000|1600000|LE|1
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+14|2026-12-05 13:23:45|1000000|0|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+6|14|0|0
+ma_chang|ma_xac_nhan|ma_phong|gio_vao_thuc_te
+--------|-----------|--------|---------------
+208|6|6|2026-12-05 14:05:00
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+15|2026-12-05 13:23:45|1200000|0|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+7|15|0|0
+ma_loi|thong_bao
+------|---------
+53000|TV2 cần chạy ngoài giao dịch và với IMPLICIT_TRANSACTIONS OFF.
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+8|3|1800000|1800000
+id|dau_vao|mong_doi|thuc_te|ket_qua
+--|-------|--------|-------|-------
+F01|Tổng 1.800.000; 5; 100|Cọc 0/30/100%; 1,5đ làm tròn thành 2đ|0, 540.000, 100; 1,5 → 2; 1,2 → 1; kiểm tra cả giá cực đại|PASS
+F02|Thiếu/sai loại kỳ, tiền, ngày hoặc hạng|Scalar NULL, TVF rỗng|NULL và tập rỗng đúng các trường hợp|PASS
+F03|Đơn gói 204, đã chuyển 14 → 15 giữ nguyên chặng|Phòng 14 khả dụng, 15 chặn theo kỳ còn lại|14 khả dụng; 15 bị chặn; đúng một chặng|PASS
+P01|Đơn 1, phòng 1, 2 đêm thường|Chờ xếp → chờ khách → xác nhận → đang ở; cọc 0|Cọc 0; chặng mở TRUC_TIEP giá 600.000đ; một bản xác nhận|PASS
+P02|Đơn 5, 3 đêm, phòng 5; 540.000đ của đơn 15|Thiếu cọc và cọc sai đơn cùng bị chặn 53027|Mã 53027, giao dịch đã đóng|PASS
+P03|Thêm đúng 540.000đ vào đơn 5|Xác nhận thành công đúng ngưỡng và giữ giá báo|Chốt 540.000đ, giá đêm 600.000đ|PASS
+P04|Đơn 6 gồm một đêm lễ, hai đêm thường|Giá đêm thường 600.000đ, cọc 100%; đã hoàn 1đ thì bị chặn|Mã 53027, giao dịch đã đóng|PASS
+P05|Đơn 7 chưa đồng ý, thử dùng lượt đó cho đơn 8|53024 và 53020|53024 và 53020; không tạo bản xác nhận|PASS
+P06|Đơn 9/10 chạm ngày, đơn 8 thử chồng phòng 12 đã giữ bởi 7|Hai kỳ chạm được giữ; kỳ chồng bị chặn 53006|Cả 9 và 10 có lượt giữ; 8 bị chặn 53006|PASS
+P07|Đơn 11, lượt có hạn bằng giây hiện tại|TVF chặn trước hạn và mở đúng hạn; xác nhận từ chối 53022|TVF so đúng hai mốc; 53022; hạn 2026-12-05T12:53:45|PASS
+P08|Đơn 21, chặn phòng 12 sau báo giá|53025 khi xác nhận lại lịch|Mã 53025, giao dịch đã đóng|PASS
+P09|Đơn 2, phòng 2 có phiếu CHO_DON|53039, đơn giữ nguyên đã xác nhận|Mã 53039, giao dịch đã đóng|PASS
+P10|Đơn 3 confirm phòng 3, sau đó chặn bảo trì|53038, đơn giữ nguyên đã xác nhận|Mã 53038, giao dịch đã đóng|PASS
+P11|Đơn 4 có lịch xác nhận, phòng 4 đang có khách|53037, đơn giữ nguyên đã xác nhận|Mã 53037, giao dịch đã đóng|PASS
+P12|Gọi check-in lại đơn 1 đang có chặng mở; gọi confirm lần 2 đơn 5|53031 và 53021, vẫn chỉ có một chặng/xác nhận|53031 và 53021; một chặng, một xác nhận|PASS
+P13|Đơn 19, 3 đêm thường, ngày đến mai, đơn không có ngày gửi|53007 và không ghi lượt giữ|Mã 53007, giao dịch đã đóng|PASS
+P14|Đơn 20, một đêm lễ và một đêm thường|Giá lễ 800.000đ, cọc 1.600.000đ, trả cờ quà BR40|800.000đ/đêm, cọc 1.600.000đ|PASS
+P15|Đơn 22 bị lỗi ở UPDATE đơn sau khi INSERT lượt giữ|53902; không còn lượt, trạng thái và giao dịch giữ nguyên|53902 xuất hiện sau INSERT; rollback về CHO_XEP và không còn lượt|PASS
+P16|Đơn 23 dùng gói hai đêm, phòng 6|Đọc giá gói 1.000.000đ; chặng trực tiếp không lưu giá đêm|1.000.000đ trọn gói; giá đêm NULL|PASS
+P17|Đơn 24, phòng 13 không có dấu vết dọn|53039, chưa xác minh sẵn sàng|Mã 53039, giao dịch đã đóng|PASS
+P18|Gọi khi caller có giao dịch và XACT_ABORT ON|Từ chối mà giao dịch caller vẫn committable|53000; giao dịch caller vẫn có thể commit trước khi test tự rollback|PASS
+P19|Đơn 6 nộp bù 1đ đã hoàn|Đủ đúng ngưỡng 100% sau đối soát|Chốt 1.800.000đ sau khi trừ 1đ hoàn và cộng 1đ nộp bù|PASS
+SUITE Replay EXIT 0
