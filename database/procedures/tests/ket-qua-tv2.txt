@@ -1,0 +1,154 @@
+SQL Server TV2 - phiên kiểm thử 04/12/2026
+DB: HotelBooking_TV2_Proc_f9d7133b
+DDL SHA-256:
+001_tao_bang_theo_tv.sql BA1E96F4BE6AA566BD4946BF843C56598648FEE64C4E5BA05FA20E5D59E3BB2F
+002_chi_muc_va_fk_bo_sung.sql 39977A031BB722A476F71C426D20B0FD363CCD176ECB9B6CB1F5C2281E0685F1
+Không nạp migration hoặc trigger nghiệp vụ. Các trigger riêng cho kiểm thử được gỡ sau chạy.
+
+RUN database/schema/theo-tv/001_tao_bang_theo_tv.sql
+RUN database/schema/theo-tv/002_chi_muc_va_fk_bo_sung.sql
+RUN database/functions/001_function_tv2.sql
+RUN database/procedures/001_procedure_tv2.sql
+RUN database/procedures/tests/001_fixture_tv2.sql
+db_thu|ngay_thu|moc_nap|so_trigger_ban_dau
+------|--------|-------|------------------
+HotelBooking_TV2_Proc_f9d7133b|2026-12-04|2026-12-04 22:58:24.3232989|0
+RUN database/procedures/tests/002_kiem_thu_tv2.sql
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+1|2026-12-04 23:28:25|1200000|0|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+1|1|0|0
+ma_chang|ma_xac_nhan|ma_phong|gio_vao_thuc_te
+--------|-----------|--------|---------------
+207|1|1|2026-12-04 22:58:25
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+2|2026-12-04 23:28:26|1800000|540000|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+2|2|540000|540000
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+3|2026-12-04 23:28:26|1800000|1800000|LE|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+4|2026-12-04 23:28:26|1200000|0|THUONG|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+5|2026-12-04 23:28:26|1200000|0|THUONG|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+6|2026-12-04 23:28:26|1200000|0|THUONG|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+8|2026-12-04 23:28:26|1200000|0|THUONG|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+9|2026-12-04 23:28:26|1200000|0|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+3|9|0|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+10|2026-12-04 23:28:26|1200000|0|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+4|10|0|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+12|2026-12-04 23:28:26|1600000|1600000|LE|1
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+14|2026-12-04 23:28:26|1000000|0|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+6|14|0|0
+ma_chang|ma_xac_nhan|ma_phong|gio_vao_thuc_te
+--------|-----------|--------|---------------
+208|6|6|2026-12-04 22:58:26
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+15|2026-12-04 23:28:26|1200000|0|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+7|15|0|0
+ma_loi|thong_bao
+------|---------
+53000|TV2 cần chạy ngoài giao dịch và với IMPLICIT_TRANSACTIONS OFF.
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+8|3|1800000|1800000
+id|dau_vao|mong_doi|thuc_te|ket_qua
+--|-------|--------|-------|-------
+F01|Tổng 1.800.000; 5; 100|Cọc 0/30/100%; 1,5đ làm tròn thành 2đ|0, 540.000, 100; 1,5 → 2; 1,2 → 1; kiểm tra cả giá cực đại|PASS
+F02|Thiếu/sai loại kỳ, tiền, ngày hoặc hạng|Scalar NULL, TVF rỗng|NULL và tập rỗng đúng các trường hợp|PASS
+F03|Đơn gói 204, đã chuyển 14 → 15 giữ nguyên chặng|Phòng 14 khả dụng, 15 chặn theo kỳ còn lại|14 khả dụng; 15 bị chặn; đúng một chặng|PASS
+P01|Đơn 1, phòng 1, 2 đêm thường|Chờ xếp → chờ khách → xác nhận → đang ở; cọc 0|Cọc 0; chặng mở TRUC_TIEP giá 600.000đ; một bản xác nhận|PASS
+P02|Đơn 5, 3 đêm, phòng 5; 540.000đ của đơn 15|Thiếu cọc và cọc sai đơn cùng bị chặn 53027|Mã 53027, giao dịch đã đóng|PASS
+P03|Thêm đúng 540.000đ vào đơn 5|Xác nhận thành công đúng ngưỡng và giữ giá báo|Chốt 540.000đ, giá đêm 600.000đ|PASS
+P04|Đơn 6 gồm một đêm lễ, hai đêm thường|Giá đêm thường 600.000đ, cọc 100%; đã hoàn 1đ thì bị chặn|Mã 53027, giao dịch đã đóng|PASS
+P05|Đơn 7 chưa đồng ý, thử dùng lượt đó cho đơn 8|53024 và 53020|53024 và 53020; không tạo bản xác nhận|PASS
+P06|Đơn 9/10 chạm ngày, đơn 8 thử chồng phòng 12 đã giữ bởi 7|Hai kỳ chạm được giữ; kỳ chồng bị chặn 53006|Cả 9 và 10 có lượt giữ; 8 bị chặn 53006|PASS
+P07|Đơn 11, lượt có hạn bằng giây hiện tại|TVF chặn trước hạn và mở đúng hạn; xác nhận từ chối 53022|TVF so đúng hai mốc; 53022; hạn 2026-12-04T22:58:26|PASS
+P08|Đơn 21, chặn phòng 12 sau báo giá|53025 khi xác nhận lại lịch|Mã 53025, giao dịch đã đóng|PASS
+P09|Đơn 2, phòng 2 có phiếu CHO_DON|53039, đơn giữ nguyên đã xác nhận|Mã 53039, giao dịch đã đóng|PASS
+P10|Đơn 3 confirm phòng 3, sau đó chặn bảo trì|53038, đơn giữ nguyên đã xác nhận|Mã 53038, giao dịch đã đóng|PASS
+P11|Đơn 4 có lịch xác nhận, phòng 4 đang có khách|53037, đơn giữ nguyên đã xác nhận|Mã 53037, giao dịch đã đóng|PASS
+P12|Gọi check-in lại đơn 1 đang có chặng mở; gọi confirm lần 2 đơn 5|53031 và 53021, vẫn chỉ có một chặng/xác nhận|53031 và 53021; một chặng, một xác nhận|PASS
+P13|Đơn 19, 3 đêm thường, ngày đến mai, đơn không có ngày gửi|53007 và không ghi lượt giữ|Mã 53007, giao dịch đã đóng|PASS
+P14|Đơn 20, một đêm lễ và một đêm thường|Giá lễ 800.000đ, cọc 1.600.000đ, trả cờ quà BR40|800.000đ/đêm, cọc 1.600.000đ|PASS
+P15|Đơn 22 bị lỗi ở UPDATE đơn sau khi INSERT lượt giữ|53902; không còn lượt, trạng thái và giao dịch giữ nguyên|53902 xuất hiện sau INSERT; rollback về CHO_XEP và không còn lượt|PASS
+P16|Đơn 23 dùng gói hai đêm, phòng 6|Đọc giá gói 1.000.000đ; chặng trực tiếp không lưu giá đêm|1.000.000đ trọn gói; giá đêm NULL|PASS
+P17|Đơn 24, phòng 13 không có dấu vết dọn|53039, chưa xác minh sẵn sàng|Mã 53039, giao dịch đã đóng|PASS
+P18|Gọi khi caller có giao dịch và XACT_ABORT ON|Từ chối mà giao dịch caller vẫn committable|53000; giao dịch caller vẫn có thể commit trước khi test tự rollback|PASS
+P19|Đơn 6 nộp bù 1đ đã hoàn|Đủ đúng ngưỡng 100% sau đối soát|Chốt 1.800.000đ sau khi trừ 1đ hoàn và cộng 1đ nộp bù|PASS
+RUN database/procedures/tests/003_chuan_bi_hai_phien.sql
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+16|2026-12-04 23:28:27|1200000|0|THUONG|0
+ma_giu|luc_het_han|tong_gia_da_bao|muc_coc_da_bao|loai_ky_coc|tang_dich_vu_br40
+------|-----------|---------------|--------------|-----------|-----------------
+17|2026-12-04 23:28:27|1200000|0|THUONG|0
+ma_xac_nhan|ma_giu|muc_coc_chot|coc_con_su_dung
+-----------|------|------------|---------------
+9|17|0|0
+GiuC03
+------
+16
+
+KẾT QUẢ HAI PHIÊN TRÍCH THEO CỘT MÃ, THỜI GIAN VÀ TRẠNG THÁI
+ca|phien|spid|ma_don|ma_phong|bat_dau_utc|ket_thuc_utc|ma_loi|so_giao_dich|trang_thai_giao_dich|ket_qua
+C01|A|88|12|7|2026-12-04 15:58:27.4218403|2026-12-04 15:58:29.5079317|0|0|0|PASS
+C01|B|92|13|7|2026-12-04 15:58:27.9808324|2026-12-04 15:58:29.5089336|53006|0|0|PASS
+C02|A|88|15|7|2026-12-04 15:58:29.6344773|2026-12-04 15:58:31.6489327|0|0|0|PASS
+C02|B|92|15|8|2026-12-04 15:58:30.1949237|2026-12-04 15:58:31.6504335|53005|0|0|PASS
+C03|A|88|14|NULL|2026-12-04 15:58:31.7760574|2026-12-04 15:58:33.8901336|0|0|0|PASS
+C03|B|92|14|NULL|2026-12-04 15:58:32.3577167|2026-12-04 15:58:33.8922347|53021|0|0|PASS
+C04|A|88|18|NULL|2026-12-04 15:58:34.0019942|2026-12-04 15:58:36.0991112|0|0|0|PASS
+C04|B|90|18|NULL|2026-12-04 15:58:34.5569506|2026-12-04 15:58:36.0991112|53031|0|0|PASS
+
+RUN 005_doi_chieu_hai_phien.sql
+ca|doi_chieu|so_dong|ket_qua
+--|---------|-------|-------
+C01|Đơn 12/13 cùng phòng 7 và kỳ, một lượt hiệu lực|1|PASS
+C02|Đơn 15 chọn phòng 7 và 8, một lượt hiệu lực|1|PASS
+C03|Đơn 14, một xác nhận lần đầu|1|PASS
+C04|Đơn 18, một chặng đang mở|1|PASS
+ma_don|trang_thai|ma_phong_du_kien
+------|----------|----------------
+12|CHO_KHACH_XAC_NHAN|7
+13|CHO_XEP|NULL
+14|DA_XAC_NHAN|9
+15|CHO_KHACH_XAC_NHAN|7
+18|DANG_O|10
+ma_don|ma_giu|ma_phong|luc_giu|luc_het_han|ly_do_ket_thuc
+------|------|--------|-------|-----------|--------------
+12|18|7|2026-12-04 22:58:27|2026-12-04 23:28:27|NULL
+14|16|9|2026-12-04 22:58:27|2026-12-04 23:28:27|XAC_NHAN_DAT
+15|19|7|2026-12-04 22:58:29|2026-12-04 23:28:29|NULL
+18|17|10|2026-12-04 22:58:27|2026-12-04 23:28:27|XAC_NHAN_DAT
+so_trigger_cuoi_buoi
+--------------------
+0
