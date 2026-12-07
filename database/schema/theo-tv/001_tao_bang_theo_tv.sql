@@ -8,7 +8,14 @@ SET ARITHABORT ON;
 SET CONCAT_NULL_YIELDS_NULL ON;
 SET NUMERIC_ROUNDABORT OFF;
 SET QUOTED_IDENTIFIER ON;
-GO
+SET XACT_ABORT ON;
+
+IF DB_NAME() IN (N'master', N'tempdb', N'model', N'msdb')
+   OR EXISTS (SELECT 1 FROM sys.tables WHERE is_ms_shipped = 0)
+    THROW 52410, N'File 001 chỉ chạy trên cơ sở dữ liệu đồ án rỗng. Kiểm tra ô chọn database trong SSMS.', 1;
+
+BEGIN TRY
+    BEGIN TRANSACTION;
 
 -- TV5 · Quản lý | BO_PHAN
 CREATE TABLE [dbo].[BO_PHAN] (
@@ -17,7 +24,7 @@ CREATE TABLE [dbo].[BO_PHAN] (
     [trang_thai] [varchar](24) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
     CONSTRAINT [PK_BO_PHAN] PRIMARY KEY CLUSTERED (	[ma_bo_phan] ASC)
 );
-GO
+
 
 -- TV3 · Vận hành khách sạn | DICH_VU
 CREATE TABLE [dbo].[DICH_VU] (
@@ -31,7 +38,7 @@ CREATE TABLE [dbo].[DICH_VU] (
     CONSTRAINT [CK_DICH_VU_gia] CHECK  (([gia_hien_hanh] IS NULL OR [gia_hien_hanh]>=(0))),
     CONSTRAINT [CK_DICH_VU_gia_khi_tinh_phi] CHECK  (([co_tinh_phi]=(0) OR [gia_hien_hanh] IS NOT NULL))
 );
-GO
+
 
 -- TV5 · Quản lý | HANG_PHONG
 CREATE TABLE [dbo].[HANG_PHONG] (
@@ -42,7 +49,7 @@ CREATE TABLE [dbo].[HANG_PHONG] (
     CONSTRAINT [PK_HANG_PHONG] PRIMARY KEY CLUSTERED (	[ma_hang] ASC),
     CONSTRAINT [CK_HANG_PHONG_trang_thai] CHECK  (([trang_thai]='NGUNG_BAN' OR [trang_thai]='MO_BAN'))
 );
-GO
+
 
 -- TV5 · Quản lý | GOI_LUU_TRU
 CREATE TABLE [dbo].[GOI_LUU_TRU] (
@@ -60,7 +67,7 @@ CREATE TABLE [dbo].[GOI_LUU_TRU] (
     CONSTRAINT [CK_GOI_LUU_TRU_so_dem] CHECK  (([so_dem_co_dinh] IS NULL OR [so_dem_co_dinh]>(0))),
     CONSTRAINT [FK_GOI_LUU_TRU_HANG_PHONG] FOREIGN KEY([ma_hang]) REFERENCES [dbo].[HANG_PHONG] ([ma_hang])
 );
-GO
+
 
 -- TV5 · Quản lý | CHI_TIET_GOI
 CREATE TABLE [dbo].[CHI_TIET_GOI] (
@@ -73,7 +80,7 @@ CREATE TABLE [dbo].[CHI_TIET_GOI] (
     CONSTRAINT [FK_CHI_TIET_GOI_DICH_VU] FOREIGN KEY([ma_dich_vu]) REFERENCES [dbo].[DICH_VU] ([ma_dich_vu]),
     CONSTRAINT [FK_CHI_TIET_GOI_GOI_LUU_TRU] FOREIGN KEY([ma_goi]) REFERENCES [dbo].[GOI_LUU_TRU] ([ma_goi])
 );
-GO
+
 
 -- TV1 · Khách hàng | KHACH_HANG
 CREATE TABLE [dbo].[KHACH_HANG] (
@@ -88,7 +95,7 @@ CREATE TABLE [dbo].[KHACH_HANG] (
     CONSTRAINT [UQ_KHACH_HANG_so_dien_thoai] UNIQUE NONCLUSTERED (	[so_dien_thoai] ASC),
     CONSTRAINT [CK_KHACH_HANG_trang_thai] CHECK  (([trang_thai]='VO_HIEU' OR [trang_thai]='HOAT_DONG'))
 );
-GO
+
 
 -- TV2 · Lễ tân | LUOT_LUU_TRU
 CREATE TABLE [dbo].[LUOT_LUU_TRU] (
@@ -97,7 +104,7 @@ CREATE TABLE [dbo].[LUOT_LUU_TRU] (
     CONSTRAINT [PK_LUOT_LUU_TRU] PRIMARY KEY CLUSTERED (	[ma_luot] ASC),
     CONSTRAINT [FK_LUOT_LUU_TRU_KHACH_HANG] FOREIGN KEY([ma_khach]) REFERENCES [dbo].[KHACH_HANG] ([ma_khach])
 );
-GO
+
 
 -- TV5 · Quản lý | NHAN_VIEN
 CREATE TABLE [dbo].[NHAN_VIEN] (
@@ -108,7 +115,7 @@ CREATE TABLE [dbo].[NHAN_VIEN] (
     CONSTRAINT [PK_NHAN_VIEN] PRIMARY KEY CLUSTERED (	[ma_nhan_vien] ASC),
     CONSTRAINT [CK_NHAN_VIEN_trang_thai] CHECK  (([trang_thai]='VO_HIEU' OR [trang_thai]='HOAT_DONG'))
 );
-GO
+
 
 -- TV5 · Quản lý | BANG_GIA_PHONG
 CREATE TABLE [dbo].[BANG_GIA_PHONG] (
@@ -130,7 +137,7 @@ CREATE TABLE [dbo].[BANG_GIA_PHONG] (
     CONSTRAINT [FK_BANG_GIA_PHONG_HANG] FOREIGN KEY([ma_hang]) REFERENCES [dbo].[HANG_PHONG] ([ma_hang]),
     CONSTRAINT [FK_BANG_GIA_PHONG_NV_CAP_NHAT] FOREIGN KEY([ma_nv_cap_nhat]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien])
 );
-GO
+
 
 -- TV3 · Vận hành khách sạn | CHUNG_TU_KHO
 CREATE TABLE [dbo].[CHUNG_TU_KHO] (
@@ -147,7 +154,7 @@ CREATE TABLE [dbo].[CHUNG_TU_KHO] (
     CONSTRAINT [CK_CHUNG_TU_KHO_ly_do] CHECK  ((len([ly_do])>(0))),
     CONSTRAINT [FK_CHUNG_TU_KHO_NHAN_VIEN] FOREIGN KEY([ma_nv_lap]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien])
 );
-GO
+
 
 -- TV4 · Thu ngân | HOA_DON_TONG
 CREATE TABLE [dbo].[HOA_DON_TONG] (
@@ -162,7 +169,7 @@ CREATE TABLE [dbo].[HOA_DON_TONG] (
     CONSTRAINT [FK_HOA_DON_TONG_LUOT] FOREIGN KEY([ma_luot]) REFERENCES [dbo].[LUOT_LUU_TRU] ([ma_luot]),
     CONSTRAINT [FK_HOA_DON_TONG_NV_LAP] FOREIGN KEY([ma_nv_lap]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien])
 );
-GO
+
 
 -- TV4 · Thu ngân | KHOAN_THU
 CREATE TABLE [dbo].[KHOAN_THU] (
@@ -183,7 +190,7 @@ CREATE TABLE [dbo].[KHOAN_THU] (
     CONSTRAINT [FK_KHOAN_THU_LUOT] FOREIGN KEY([ma_luot]) REFERENCES [dbo].[LUOT_LUU_TRU] ([ma_luot]),
     CONSTRAINT [FK_KHOAN_THU_NV_THU] FOREIGN KEY([ma_nv_thu]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien])
 );
-GO
+
 
 -- TV5 · Quản lý | LICH_NGAY_LE
 CREATE TABLE [dbo].[LICH_NGAY_LE] (
@@ -195,7 +202,7 @@ CREATE TABLE [dbo].[LICH_NGAY_LE] (
     CONSTRAINT [PK_LICH_NGAY_LE] PRIMARY KEY CLUSTERED (	[ngay_le] ASC),
     CONSTRAINT [FK_LICH_NGAY_LE_NV_XAC_NHAN] FOREIGN KEY([ma_nv_xac_nhan]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien])
 );
-GO
+
 
 -- TV5 · Quản lý | NHAT_KY_KIEM_TOAN
 CREATE TABLE [dbo].[NHAT_KY_KIEM_TOAN] (
@@ -215,7 +222,7 @@ CREATE TABLE [dbo].[NHAT_KY_KIEM_TOAN] (
     CONSTRAINT [FK_NHAT_KY_KIEM_TOAN_KHACH] FOREIGN KEY([ma_khach]) REFERENCES [dbo].[KHACH_HANG] ([ma_khach]),
     CONSTRAINT [FK_NHAT_KY_KIEM_TOAN_NHAN_VIEN] FOREIGN KEY([ma_nhan_vien]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien])
 );
-GO
+
 
 -- TV5 · Quản lý | PHONG
 CREATE TABLE [dbo].[PHONG] (
@@ -228,7 +235,7 @@ CREATE TABLE [dbo].[PHONG] (
     CONSTRAINT [CK_PHONG_trang_thai_kinh_doanh] CHECK  (([trang_thai_kinh_doanh]='NGUNG_KINH_DOANH' OR [trang_thai_kinh_doanh]='DANG_KINH_DOANH')),
     CONSTRAINT [FK_PHONG_HANG_PHONG] FOREIGN KEY([ma_hang]) REFERENCES [dbo].[HANG_PHONG] ([ma_hang])
 );
-GO
+
 
 -- TV2 · Lễ tân | DON_DAT_PHONG
 CREATE TABLE [dbo].[DON_DAT_PHONG] (
@@ -267,7 +274,7 @@ CREATE TABLE [dbo].[DON_DAT_PHONG] (
     CONSTRAINT [FK_DON_DAT_PHONG_NHAN_VIEN] FOREIGN KEY([ma_nv_dong]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien]),
     CONSTRAINT [FK_DON_DAT_PHONG_PHONG] FOREIGN KEY([ma_phong_du_kien]) REFERENCES [dbo].[PHONG] ([ma_phong])
 );
-GO
+
 
 -- TV2 · Lễ tân | CHANG_LUU_TRU
 CREATE TABLE [dbo].[CHANG_LUU_TRU] (
@@ -293,7 +300,7 @@ CREATE TABLE [dbo].[CHANG_LUU_TRU] (
     CONSTRAINT [FK_CHANG_LUU_TRU_NV_MO] FOREIGN KEY([ma_nv_mo]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien]),
     CONSTRAINT [FK_CHANG_LUU_TRU_PHONG] FOREIGN KEY([ma_phong]) REFERENCES [dbo].[PHONG] ([ma_phong])
 );
-GO
+
 
 -- TV4 · Thu ngân | HOA_DON_PHONG
 CREATE TABLE [dbo].[HOA_DON_PHONG] (
@@ -309,7 +316,7 @@ CREATE TABLE [dbo].[HOA_DON_PHONG] (
     CONSTRAINT [FK_HOA_DON_PHONG_CHANG] FOREIGN KEY([ma_chang]) REFERENCES [dbo].[CHANG_LUU_TRU] ([ma_chang]),
     CONSTRAINT [FK_HOA_DON_PHONG_NV_CHOT] FOREIGN KEY([ma_nv_chot]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien])
 );
-GO
+
 
 -- TV4 · Thu ngân | CHI_TIET_HOA_DON_TONG
 CREATE TABLE [dbo].[CHI_TIET_HOA_DON_TONG] (
@@ -320,7 +327,7 @@ CREATE TABLE [dbo].[CHI_TIET_HOA_DON_TONG] (
     CONSTRAINT [FK_CHI_TIET_HOA_DON_TONG_HOA_DON_PHONG] FOREIGN KEY([ma_hoa_don_phong]) REFERENCES [dbo].[HOA_DON_PHONG] ([ma_hoa_don_phong]),
     CONSTRAINT [FK_CHI_TIET_HOA_DON_TONG_HOA_DON_TONG] FOREIGN KEY([ma_hoa_don_tong]) REFERENCES [dbo].[HOA_DON_TONG] ([ma_hoa_don_tong])
 );
-GO
+
 
 -- TV4 · Thu ngân | KHOAN_COC
 CREATE TABLE [dbo].[KHOAN_COC] (
@@ -338,7 +345,7 @@ CREATE TABLE [dbo].[KHOAN_COC] (
     CONSTRAINT [FK_KHOAN_COC_DON] FOREIGN KEY([ma_don]) REFERENCES [dbo].[DON_DAT_PHONG] ([ma_don]),
     CONSTRAINT [FK_KHOAN_COC_NV_NHAN] FOREIGN KEY([ma_nv_nhan]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien])
 );
-GO
+
 
 -- TV2 · Lễ tân | LUOT_GIU_PHONG
 CREATE TABLE [dbo].[LUOT_GIU_PHONG] (
@@ -371,7 +378,7 @@ CREATE TABLE [dbo].[LUOT_GIU_PHONG] (
     CONSTRAINT [FK_LUOT_GIU_PHONG_NHAN_VIEN] FOREIGN KEY([ma_le_tan]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien]),
     CONSTRAINT [FK_LUOT_GIU_PHONG_PHONG] FOREIGN KEY([ma_phong]) REFERENCES [dbo].[PHONG] ([ma_phong])
 );
-GO
+
 
 -- TV4 · Thu ngân | PHAN_BO_THU
 CREATE TABLE [dbo].[PHAN_BO_THU] (
@@ -386,7 +393,7 @@ CREATE TABLE [dbo].[PHAN_BO_THU] (
     CONSTRAINT [FK_PHAN_BO_THU_CHI_TIET_HOA_DON_TONG] FOREIGN KEY([ma_hoa_don_tong], [ma_hoa_don_phong]) REFERENCES [dbo].[CHI_TIET_HOA_DON_TONG] ([ma_hoa_don_tong], [ma_hoa_don_phong]),
     CONSTRAINT [FK_PHAN_BO_THU_KHOAN_THU] FOREIGN KEY([ma_khoan_thu]) REFERENCES [dbo].[KHOAN_THU] ([ma_khoan_thu])
 );
-GO
+
 
 -- TV3 · Vận hành khách sạn | SU_CO_PHONG
 CREATE TABLE [dbo].[SU_CO_PHONG] (
@@ -400,7 +407,7 @@ CREATE TABLE [dbo].[SU_CO_PHONG] (
     CONSTRAINT [FK_SU_CO_PHONG_NHAN_VIEN] FOREIGN KEY([ma_nv_ghi_nhan]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien]),
     CONSTRAINT [FK_SU_CO_PHONG_PHONG] FOREIGN KEY([ma_phong]) REFERENCES [dbo].[PHONG] ([ma_phong])
 );
-GO
+
 
 -- TV1 · Khách hàng | PHAN_HOI
 CREATE TABLE [dbo].[PHAN_HOI] (
@@ -424,7 +431,7 @@ CREATE TABLE [dbo].[PHAN_HOI] (
     CONSTRAINT [FK_PHAN_HOI_NV_XU_LY] FOREIGN KEY([ma_nv_xu_ly]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien]),
     CONSTRAINT [FK_PHAN_HOI_SU_CO] FOREIGN KEY([ma_su_co]) REFERENCES [dbo].[SU_CO_PHONG] ([ma_su_co])
 );
-GO
+
 
 -- TV2 · Lễ tân | PHUONG_AN_DOI_PHONG
 CREATE TABLE [dbo].[PHUONG_AN_DOI_PHONG] (
@@ -461,7 +468,7 @@ CREATE TABLE [dbo].[PHUONG_AN_DOI_PHONG] (
     CONSTRAINT [FK_PHUONG_AN_DOI_PHONG_PHONG] FOREIGN KEY([ma_phong_de_xuat]) REFERENCES [dbo].[PHONG] ([ma_phong]),
     CONSTRAINT [FK_PHUONG_AN_DOI_PHONG_SU_CO] FOREIGN KEY([ma_su_co]) REFERENCES [dbo].[SU_CO_PHONG] ([ma_su_co])
 );
-GO
+
 
 -- TV2 · Lễ tân | LICH_SU_LIEN_HE
 CREATE TABLE [dbo].[LICH_SU_LIEN_HE] (
@@ -481,7 +488,7 @@ CREATE TABLE [dbo].[LICH_SU_LIEN_HE] (
     CONSTRAINT [FK_LICH_SU_LIEN_HE_LE_TAN] FOREIGN KEY([ma_le_tan]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien]),
     CONSTRAINT [FK_LICH_SU_LIEN_HE_PHUONG_AN] FOREIGN KEY([ma_phuong_an]) REFERENCES [dbo].[PHUONG_AN_DOI_PHONG] ([ma_phuong_an])
 );
-GO
+
 
 -- TV5 · Quản lý | VAI_TRO
 CREATE TABLE [dbo].[VAI_TRO] (
@@ -490,7 +497,7 @@ CREATE TABLE [dbo].[VAI_TRO] (
     [mo_ta] [nvarchar](500) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
     CONSTRAINT [PK_VAI_TRO] PRIMARY KEY CLUSTERED (	[ma_vai_tro] ASC)
 );
-GO
+
 
 -- TV5 · Quản lý | PHAN_CONG_VAI_TRO
 CREATE TABLE [dbo].[PHAN_CONG_VAI_TRO] (
@@ -508,7 +515,7 @@ CREATE TABLE [dbo].[PHAN_CONG_VAI_TRO] (
     CONSTRAINT [FK_PHAN_CONG_VAI_TRO_NV_PHAN_CONG] FOREIGN KEY([ma_nv_phan_cong]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien]),
     CONSTRAINT [FK_PHAN_CONG_VAI_TRO_VAI_TRO] FOREIGN KEY([ma_vai_tro]) REFERENCES [dbo].[VAI_TRO] ([ma_vai_tro])
 );
-GO
+
 
 -- TV3 · Vận hành khách sạn | VAN_HANH_PHONG
 CREATE TABLE [dbo].[VAN_HANH_PHONG] (
@@ -552,7 +559,7 @@ CREATE TABLE [dbo].[VAN_HANH_PHONG] (
     CONSTRAINT [FK_VAN_HANH_PHONG_PHONG_DICH] FOREIGN KEY([ma_phong_dich]) REFERENCES [dbo].[PHONG] ([ma_phong]),
     CONSTRAINT [FK_VAN_HANH_PHONG_SU_CO] FOREIGN KEY([ma_su_co]) REFERENCES [dbo].[SU_CO_PHONG] ([ma_su_co])
 );
-GO
+
 
 -- TV3 · Vận hành khách sạn | VAT_TU
 CREATE TABLE [dbo].[VAT_TU] (
@@ -568,7 +575,7 @@ CREATE TABLE [dbo].[VAT_TU] (
     CONSTRAINT [CK_VAT_TU_gia_khi_tinh_phi] CHECK  (([co_tinh_phi]=(0) OR [gia_ban_hien_hanh] IS NOT NULL)),
     CONSTRAINT [CK_VAT_TU_so_luong_ton] CHECK  (([so_luong_ton]>=(0)))
 );
-GO
+
 
 -- TV3 · Vận hành khách sạn | CHI_TIET_CHUNG_TU_KHO
 CREATE TABLE [dbo].[CHI_TIET_CHUNG_TU_KHO] (
@@ -581,7 +588,7 @@ CREATE TABLE [dbo].[CHI_TIET_CHUNG_TU_KHO] (
     CONSTRAINT [FK_CHI_TIET_CHUNG_TU_KHO_CHUNG_TU] FOREIGN KEY([ma_chung_tu]) REFERENCES [dbo].[CHUNG_TU_KHO] ([ma_chung_tu]),
     CONSTRAINT [FK_CHI_TIET_CHUNG_TU_KHO_VAT_TU] FOREIGN KEY([ma_vat_tu]) REFERENCES [dbo].[VAT_TU] ([ma_vat_tu])
 );
-GO
+
 
 -- TV3 · Vận hành khách sạn | PHAT_SINH_CHANG
 CREATE TABLE [dbo].[PHAT_SINH_CHANG] (
@@ -607,7 +614,7 @@ CREATE TABLE [dbo].[PHAT_SINH_CHANG] (
     CONSTRAINT [FK_PHAT_SINH_CHANG_DONG_KHO] FOREIGN KEY([ma_dong_kho]) REFERENCES [dbo].[CHI_TIET_CHUNG_TU_KHO] ([ma_dong_kho]),
     CONSTRAINT [FK_PHAT_SINH_CHANG_NHAN_VIEN] FOREIGN KEY([ma_nv_ghi_nhan]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien])
 );
-GO
+
 
 -- TV2 · Lễ tân | XAC_NHAN_DON
 CREATE TABLE [dbo].[XAC_NHAN_DON] (
@@ -633,7 +640,7 @@ CREATE TABLE [dbo].[XAC_NHAN_DON] (
     CONSTRAINT [FK_XAC_NHAN_DON_GOI] FOREIGN KEY([ma_goi]) REFERENCES [dbo].[GOI_LUU_TRU] ([ma_goi]),
     CONSTRAINT [FK_XAC_NHAN_DON_NHAN_VIEN] FOREIGN KEY([ma_nv_xac_nhan]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien])
 );
-GO
+
 
 -- TV4 · Thu ngân | CHI_TIET_HOA_DON_PHONG
 CREATE TABLE [dbo].[CHI_TIET_HOA_DON_PHONG] (
@@ -652,7 +659,7 @@ CREATE TABLE [dbo].[CHI_TIET_HOA_DON_PHONG] (
     CONSTRAINT [FK_CHI_TIET_HOA_DON_PHONG_PHAT_SINH] FOREIGN KEY([ma_phat_sinh]) REFERENCES [dbo].[PHAT_SINH_CHANG] ([ma_phat_sinh]),
     CONSTRAINT [FK_CHI_TIET_HOA_DON_PHONG_XAC_NHAN_GOI] FOREIGN KEY([ma_xac_nhan_goi]) REFERENCES [dbo].[XAC_NHAN_DON] ([ma_xac_nhan])
 );
-GO
+
 
 -- TV4 · Thu ngân | XU_LY_COC
 CREATE TABLE [dbo].[XU_LY_COC] (
@@ -678,7 +685,7 @@ CREATE TABLE [dbo].[XU_LY_COC] (
     CONSTRAINT [FK_XU_LY_COC_NV_XU_LY] FOREIGN KEY([ma_nv_xu_ly]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien]),
     CONSTRAINT [FK_XU_LY_COC_XAC_NHAN] FOREIGN KEY([ma_xac_nhan]) REFERENCES [dbo].[XAC_NHAN_DON] ([ma_xac_nhan])
 );
-GO
+
 
 -- TV5 · Quản lý | XU_LY_SU_CO
 CREATE TABLE [dbo].[XU_LY_SU_CO] (
@@ -695,7 +702,7 @@ CREATE TABLE [dbo].[XU_LY_SU_CO] (
     CONSTRAINT [FK_XU_LY_SU_CO_NV_QUYET_DINH] FOREIGN KEY([ma_nv_quyet_dinh]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien]),
     CONSTRAINT [FK_XU_LY_SU_CO_SU_CO] FOREIGN KEY([ma_su_co]) REFERENCES [dbo].[SU_CO_PHONG] ([ma_su_co])
 );
-GO
+
 
 -- TV5 · Quản lý | BOI_THUONG_SU_CO
 CREATE TABLE [dbo].[BOI_THUONG_SU_CO] (
@@ -721,7 +728,7 @@ CREATE TABLE [dbo].[BOI_THUONG_SU_CO] (
     CONSTRAINT [FK_BOI_THUONG_SU_CO_PHAN_HOI] FOREIGN KEY([ma_phan_hoi]) REFERENCES [dbo].[PHAN_HOI] ([ma_phan_hoi]),
     CONSTRAINT [FK_BOI_THUONG_SU_CO_XU_LY] FOREIGN KEY([ma_xu_ly_su_co]) REFERENCES [dbo].[XU_LY_SU_CO] ([ma_xu_ly_su_co])
 );
-GO
+
 
 -- TV4 · Thu ngân | DIEU_CHINH_HOA_DON
 CREATE TABLE [dbo].[DIEU_CHINH_HOA_DON] (
@@ -744,7 +751,7 @@ CREATE TABLE [dbo].[DIEU_CHINH_HOA_DON] (
     CONSTRAINT [FK_DIEU_CHINH_HOA_DON_NV_DUYET] FOREIGN KEY([ma_nv_duyet]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien]),
     CONSTRAINT [FK_DIEU_CHINH_HOA_DON_NV_GHI_NHAN] FOREIGN KEY([ma_nv_ghi_nhan]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien])
 );
-GO
+
 
 -- TV1 · Khách hàng | YEU_CAU_THAY_DOI
 CREATE TABLE [dbo].[YEU_CAU_THAY_DOI] (
@@ -759,4 +766,12 @@ CREATE TABLE [dbo].[YEU_CAU_THAY_DOI] (
     CONSTRAINT [CK_YEU_CAU_THAY_DOI_trang_thai] CHECK  (([trang_thai_yc]='DA_HUY' OR [trang_thai_yc]='TU_CHOI' OR [trang_thai_yc]='DA_HOAN_TAT' OR [trang_thai_yc]='DA_CO_PHUONG_AN' OR [trang_thai_yc]='CHO_XU_LY')),
     CONSTRAINT [FK_YEU_CAU_THAY_DOI_DON_DAT_PHONG] FOREIGN KEY([ma_don]) REFERENCES [dbo].[DON_DAT_PHONG] ([ma_don])
 );
-GO
+
+    IF (SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo')) <> 39
+        THROW 52411, N'File 001 chưa tạo đủ 39 bảng dbo.', 1;
+    COMMIT TRANSACTION;
+END TRY
+BEGIN CATCH
+    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;
