@@ -2,6 +2,8 @@
 
 Bản dự thảo cho UC14–16, UC22 và các điểm giao về chốt hóa đơn, trả phòng và điều chỉnh. Căn cứ gồm [đặc tả](../requirements.md), [phân công](../../CONTRIBUTING.md), [lược đồ TV2](tv2-luoc-do-quan-he.md) và [lược đồ TV3](tv3-luoc-do-quan-he.md).
 
+Sơ đồ ERD TV4: [PNG](ERD_TV4_ThuNgan.png) · [SVG](ERD_TV4_ThuNgan.svg).
+
 ## Quy ước
 
 Các bảng dưới đây do TV4 chủ trì. `?` cho phép `NULL`, cột còn lại là `NOT NULL`. Mọi FK dùng `ON DELETE NO ACTION` và `ON UPDATE NO ACTION`. Tiền lưu số chính xác theo VND. Thời điểm dùng `datetime2(0)` theo giờ khách sạn. Tính và đối soát số dư từ chứng từ đã ghi nhận theo đúng đơn, hóa đơn và lần thanh toán.
