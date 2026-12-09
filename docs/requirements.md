@@ -32,7 +32,7 @@ Thu ngân có thể nhận khoản trả trước của một lượt lưu trú 
 |---|---|
 | Đơn ngày thường được miễn cọc | Ở tối đa hai đêm **hoặc** đặt trước ngày đến một đến hai ngày theo lịch khách sạn |
 | Đơn ngày thường cần cọc | Thu **30% tổng giá phòng của tất cả các đêm đã báo cho khách** |
-| Đơn có đêm thuộc dịp lễ | Bắt buộc cọc **80% tổng giá phòng của tất cả các đêm đã báo cho khách**, kể cả đơn ngắn hoặc đặt sát ngày |
+| Đơn có đêm thuộc dịp lễ | Bắt buộc cọc **100% tổng giá phòng của tất cả các đêm đã báo cho khách**, kể cả đơn ngắn hoặc đặt sát ngày |
 | Khách đến, sử dụng phòng bình thường | Cấn số cọc đã thu vào số tiền phải thanh toán |
 | Khách hủy đơn ngày thường trước check-in từ 48 giờ trở lên | Hoàn toàn bộ cọc đã thu |
 | Khách hủy đơn ngày thường trước check-in từ 24 giờ đến dưới 48 giờ | Hoàn một nửa cọc đã thu |
@@ -105,7 +105,7 @@ Ngày giờ xác nhận đặt xác định chính sách áp dụng. Đơn đã 
 | BR19 | Nhân viên thực hiện công việc theo quyền được giao. Các thao tác nhạy cảm lưu người, thời điểm và thông tin thay đổi cần kiểm toán. | TV3–5 |
 | BR20 | Truy vấn tìm phòng tính từ lịch đặt, lượt giữ chưa hết hạn và lịch bảo trì trong SQL Server. Sau khi ghi và commit thay đổi ảnh hưởng lịch hoặc khi một lượt giữ hết hạn, lần tìm phòng tiếp theo phản ánh trạng thái mới. | TV1–2–5 |
 | BR21 | Lễ tân xác nhận ngay khi có xác nhận của khách và đạt mức cọc đã báo theo chính sách. Đơn miễn cọc chỉ cần xác nhận của khách và kiểm tra lại lịch. Lưu ngày giờ nhận phòng được thông báo. | TV1–2–4 |
-| BR22 | Mức cọc tính trên tổng giá phòng đã báo của cả kỳ. Ngày thường thu 30% khi không thuộc diện miễn cọc. Kỳ có đêm lễ thu 80% và áp dụng chính sách lễ. | TV2–4–5 |
+| BR22 | Mức cọc tính trên tổng giá phòng đã báo của cả kỳ. Ngày thường thu 30% khi không thuộc diện miễn cọc. Kỳ có đêm lễ thu 100% và áp dụng chính sách lễ. | TV2–4–5 |
 | BR23 | Phần đã hoàn, cấn trừ và giữ lại được ghi riêng theo khoản cọc của từng đơn. Tổng các phần không vượt tiền đã nhận. Cọc giảm công nợ của chính đơn đó. Khi trả chung, hóa đơn tổng thể hiện từng khoản cọc được cấn mà không phát sinh lần thu mới. | TV4–5 |
 | BR24 | Ngày thường, hoàn đủ cọc nếu hủy trước ít nhất 48 giờ, hoàn nửa nếu còn từ 24 đến dưới 48 giờ và giữ toàn bộ nếu còn dưới 24 giờ. Yêu cầu đổi lịch phải trước check-in ít nhất 24 giờ và khách xác nhận lại. | TV1–2–4 |
 | BR25 | Ngày lễ, khách chỉ được hỗ trợ đổi phòng theo nhu cầu nếu còn phòng phù hợp và khách xác nhận lại. Nếu khách chủ động hủy hoặc quyết định không đến, giữ toàn bộ cọc. Trường hợp lỗi khách sạn áp dụng BR29. | TV1–2–4 |
@@ -113,7 +113,7 @@ Ngày giờ xác nhận đặt xác định chính sách áp dụng. Đơn đã 
 | BR27 | Check-in từ xa chỉ thực hiện khi khách đồng ý. Ghi giờ thực hiện và mở chặng lưu trú như nhận trực tiếp. Đơn đã check-in từ xa được tính phí bình thường và không thuộc diện no-show. | TV2–4 |
 | BR28 | Nếu tiền cọc đến khi lượt giữ đã hết hạn, kiểm tra lại khả dụng trước khi xác nhận. Nếu phòng không còn, đề xuất phòng khác để khách đồng ý hoặc hoàn khoản đã nhận. Khoản cọc đến trễ không làm sống lại lượt giữ đã hết hạn. | TV2–4 |
 | BR29 | Nếu khách sạn không giao được phòng hoặc khách báo sự cố cần chuyển khi đang ở, lễ tân ưu tiên phòng cùng hạng. Khách xác nhận phương án thay thế. Khi hết phòng cùng hạng, có thể nâng hạng nếu khách đồng ý, giữ nguyên đơn giá đã chốt hoặc giá gói. Nếu khách sạn không giao được phòng đã đặt và không có phương án khách chấp nhận, hoàn toàn bộ cọc. Quản lý duyệt bồi thường khi xử lý sự cố trong kỳ ở hoặc khi lỗi giao phòng xảy ra vào dịp lễ, ví dụ giảm giá hoặc voucher. Dịch vụ tặng được ghi nhận là dịch vụ không tính phí. | TV2–4–5 |
-| BR30 | Đơn theo đêm có thể gia hạn sau khi kiểm tra khả dụng. Kỳ gia hạn có chặng tính tiền và hóa đơn riêng, kể cả khi tiếp tục ở cùng phòng. Khách đang ở theo gói muốn ở thêm, dù chọn giá theo đêm hay mua tiếp gói, đặt lượt lưu trú mới với đơn và xác nhận riêng. Giữ nguyên kỳ đã đặt nếu gia hạn hoặc đặt mới không thành công. | TV1–4 |
+| BR30 | Đơn theo đêm có thể gia hạn sau khi kiểm tra khả dụng. Kỳ gia hạn phải bắt đầu đúng ngày kết thúc chặng hiện tại. Nếu bắt đầu sau ngày đó, xử lý như kỳ ở mới với lượt và đơn riêng. Kỳ gia hạn có chặng tính tiền và hóa đơn riêng, kể cả khi tiếp tục ở cùng phòng. Khách đang ở theo gói muốn ở thêm, dù chọn giá theo đêm hay mua tiếp gói, đặt lượt lưu trú mới với đơn và xác nhận riêng. Giữ nguyên kỳ đã đặt nếu gia hạn hoặc đặt mới không thành công. | TV1–4 |
 | BR31 | Trả sớm giải phóng phần lịch còn lại. Đơn thường tính các đêm đã sử dụng và giữ phần cọc còn dư sau cấn trừ. Gói đã trả trước giữ nguyên giá gói. | TV2–4 |
 | BR32 | Lễ tân chỉ hoàn tất trả phòng sau khi chốt chi phí và số còn phải thu của đơn đang trả bằng 0. Việc hoàn tất đóng chặng cuối và tạo việc dọn cho phòng đó. Các đơn khác trong cùng lượt xử lý theo công nợ và thời điểm trả riêng. | TV2–3–4 |
 | BR33 | Chỉ quản lý hoặc trưởng bộ phận được giao quyền được điều chỉnh khoản ghi sai. Với hóa đơn đã chốt, ghi điều chỉnh có lý do và người duyệt để giữ được số liệu gốc và lịch sử. | TV3–4–5 |
