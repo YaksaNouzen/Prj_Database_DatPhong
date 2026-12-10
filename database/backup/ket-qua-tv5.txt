@@ -1,0 +1,30 @@
+-- Kết quả chạy database/backup/tv5_sao_luu_phuc_hoi.sql trên SQL Server 2022 (Docker, Linux), CSDL HotelBooking_TV5_Demo vừa nạp fixture, ngày 05/12/2026.
+
+Processed 952 pages for database 'HotelBooking_TV5_Demo', file 'HotelBooking_TV5_Demo' on file 1.
+Processed 2 pages for database 'HotelBooking_TV5_Demo', file 'HotelBooking_TV5_Demo_log' on file 1.
+BACKUP DATABASE successfully processed 954 pages in 0.095 seconds (78.412 MB/sec).
+The backup set on file 1 is valid.
+thoi_diem|so_dong_bang_gia
+---------|----------------
+Trước sự cố|6
+thoi_diem|so_dong_bang_gia
+---------|----------------
+Sau khi xóa nhầm|4
+Processed 952 pages for database 'HotelBooking_TV5_PhucHoi', file 'HotelBooking_TV5_Demo' on file 1.
+Processed 2 pages for database 'HotelBooking_TV5_PhucHoi', file 'HotelBooking_TV5_Demo_log' on file 1.
+RESTORE DATABASE successfully processed 954 pages in 0.046 seconds (161.939 MB/sec).
+csdl|so_dong_bang_gia|gia_hang_2
+----|----------------|----------
+Bản phục hồi|6|2
+CSDL đang chạy|4|0
+thoi_diem|so_dong_bang_gia
+---------|----------------
+Sau khi chép lại|6
+database_name|backup_start_date|loai|physical_device_name
+-------------|-----------------|----|--------------------
+HotelBooking_TV5_Demo|2026-12-05 15:37:13.000|D|/var/opt/mssql/backup/HotelBooking_TV5_Demo_full.bak
+HotelBooking_TV5_Demo|2026-12-05 15:37:04.000|D|/var/opt/mssql/backup/HotelBooking_TV5_Demo_full.bak
+destination_database_name|restore_date|restore_type
+-------------------------|------------|------------
+HotelBooking_TV5_PhucHoi|2026-12-05 15:37:13.407|D
+HotelBooking_TV5_PhucHoi|2026-12-05 15:37:05.130|D

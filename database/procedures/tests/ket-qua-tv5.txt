@@ -1,0 +1,29 @@
+-- Kết quả chạy trên SQL Server 2022 (16.0.4315.2), CSDL HotelBooking_TV5_Demo dựng mới theo database/README_tv5.md, ngày 05/12/2026.
+
+ma_ca|dau_vao|mong_doi|thuc_te|ket_qua
+-----|-------|--------|-------|-------
+F01|Quản lý, trưởng BP trước/sau 01/06, NV nghỉ, NV chưa phân công|2, 1, 0, 0, 0|An=2, Lan(12/2026)=1, Lan(05/2026)=0, Hà(nghỉ)=0, Khoa=0|PASS
+F02|Kỳ [01/12, 08/12); kỳ đảo ngược|23.91; NULL|23.91; kỳ sai → NULL|PASS
+F03|Kỳ [01/12, 08/12)|5255000 / 330000 / 4925000|5255000 / 330000 / 4925000|PASS
+P01|NV 2 (lễ tân) thêm giá|Lỗi 55003|55003 Chỉ quản lý đang có hiệu lực mới được sửa bảng giá.|PASS
+P02|Quản lý thêm giá từ 01/01/2026 (quá khứ)|Lỗi 55005|55005 Không được đặt giá có hiệu lực lùi về quá khứ (BR38).|PASS
+P03|Quản lý: hạng 1 THUONG 600.000 từ hôm nay+10|Đóng giá cũ tại ngày mới, mở giá mới, có audit|Giá 2 đóng tại 2026-12-15; giá mới #9 = 600000; nhật ký SUA_GIA 1|PASS
+P04|Thêm giá trùng ngày bắt đầu|Lỗi 55006|55006 Đã có mức giá bắt đầu từ ngày này hoặc muộn hơn; không chèn vào giữa lịch sử giá.|PASS
+P05|Phòng 201 đang có khách|Lỗi 55013, hạng và nhật ký giữ nguyên|55013 Phòng đang có khách ở.|PASS
+P06|Phòng 103 có lượt giữ 30 phút|Lỗi 55014, hạng và nhật ký giữ nguyên|55014 Phòng đang có lượt giữ 30 phút còn hiệu lực.|PASS
+P07|Phòng 301 đã xếp cho đơn 4 chưa nhận|Lỗi 55015, hạng và nhật ký giữ nguyên|55015 Phòng đã được xếp cho đơn chưa nhận phòng.|PASS
+P08|Phòng 202 đang bảo trì|Lỗi 55016, hạng và nhật ký giữ nguyên|55016 Phòng đang hoặc sắp bảo trì.|PASS
+P09|NV 5 (trưởng BP) đổi hạng phòng 105|Lỗi 55003|55003 Chỉ quản lý đang có hiệu lực mới được đổi hạng phòng.|PASS
+P10|Quản lý đổi phòng 105 sang hạng 2|Hạng = 2, nhật ký có NV 1|Hạng mới 2; nhật ký NV 1: {"ma_hang":1,"trang_thai_kinh_doanh":"DANG_KINH_DOANH"} → {"ma_hang":2,"trang_thai_kinh_doanh":"DANG_KINH_DOANH"}|PASS
+P11|Duyệt voucher #2 không có mã|Lỗi 55023|55023 Duyệt voucher phải có mã voucher.|PASS
+P12|Duyệt voucher #2 với mã đã dùng|Lỗi 55025|55025 Mã voucher đã được dùng.|PASS
+P13|NV 5 (trưởng BP) duyệt #1|Lỗi 55003|55003 Chỉ quản lý đang có hiệu lực mới được duyệt bồi thường (BR36).|PASS
+P14|Quản lý duyệt voucher #2 mã VC-2612-01|DA_DUYET / VC-2612-01 / NV 1 / nhật ký 1|DA_DUYET / VC-2612-01 / NV 1 / nhật ký 1|PASS
+P15|Từ chối #2 sau khi đã duyệt|Lỗi 55022|55022 Hồ sơ đã được xử lý, không duyệt lại.|PASS
+P16|Quản lý từ chối #1|TU_CHOI / nhật ký 1|TU_CHOI / nhật ký 1|PASS
+P17|Phân công NV 7 làm lễ tân bộ phận 2|Có 1 phân công hiệu lực|Số phân công NV 7: 1|PASS
+P18|Phân công lại đúng vai trò đó|Lỗi 55033|55033 Nhân viên đã có phân công này còn hiệu lực.|PASS
+P19|Phân công NV 6 (đã nghỉ)|Lỗi 55031|55031 Nhân viên không tồn tại hoặc đã ngừng hoạt động.|PASS
+tong_ca|so_pass
+-------|-------
+22|22

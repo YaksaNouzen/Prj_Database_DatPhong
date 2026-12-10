@@ -1,0 +1,9 @@
+-- Kết quả chạy trên SQL Server 2022 (16.0.4315.2), CSDL HotelBooking_TV5_Demo dựng mới theo database/README_tv5.md, ngày 05/12/2026.
+
+ma_ca|dau_vao|mong_doi|thuc_te|ket_qua
+-----|-------|--------|-------|-------
+T01|Giá hạng 1 THUONG [15/11, 15/12) chồng 2 mức đang có|Lỗi 55101, số dòng giữ nguyên|55101, số dòng 6 → 6|PASS
+T02|Giá hạng 3 LE từ 20/12|Thêm được, nhật ký THEM_GIA +1|THEM_GIA 6 → 7|PASS
+tong_ca|so_pass
+-------|-------
+2|2
