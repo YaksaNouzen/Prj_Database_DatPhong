@@ -1,46 +1,34 @@
-# TV3 – Index và benchmark hiệu năng
+# TV3 – Index va benchmark
 
-## Trạng thái và giới hạn
+## Trang thai
 
-Các index dưới đây là ứng viên dựa trên ERD TV3, truy vấn Lần 2, view Lần 3, procedure/function Lần 4 và trigger Lần 5. Nhánh hiện tại chưa có DDL chính thức cho các bảng; không thể xác nhận kiểu dữ liệu, độ dài khóa, nullability, index PK/UNIQUE hay index đã triển khai trong database. Chưa có database test độc lập và dữ liệu kiểm thử được xác nhận. Vì vậy chưa tạo index, chưa chạy benchmark và không có số liệu hiệu năng thực tế.
+Nam index la ung vien theo schema hop nhat tai `origin/main:database/schema/001_schema.sql`. Chua chay SQL, chua tao index va chua do hieu nang. Script tao index mac dinh dung bang chot an toan; chi dung tren ban sao test doc lap da duyet. Kieu du lieu va index trong mot database da trien khai van can DBA doi chieu.
 
-## Danh sách ứng viên
-
-| Index ứng viên | Cột khóa | Truy vấn / nghiệp vụ liên quan | Nhận xét và điều kiện |
+| Ung vien | Khoa | Truy van lien quan | Gioi han |
 |---|---|---|---|
-| `IX_TV3_VAN_HANH_PHONG_Loai_TuNgay` | `VAN_HANH_PHONG(loai_phieu, tu_ngay, ma_phieu_vh)` | Q03 lọc loại dọn phòng; một phần Q19 | Thứ tự cột ưu tiên lọc loại rồi ngày. Q19 không lọc `loai_phieu`, nên có thể không dùng để seek/order; phải đo. |
-| `IX_TV3_SU_CO_MaPhong_ThoiDiem` | `SU_CO(ma_phong, thoi_diem_ghi_nhan)` | Q09, Q13; tra cứu lịch sử theo phòng | Cột đầu phù hợp anti-join/thống kê theo phòng. Chưa chắc giúp Q04 sắp xếp toàn cục theo thời điểm. |
-| `IX_TV3_CHUNG_TU_KHO_Loai_ThoiDiem` | `CHUNG_TU_KHO(loai_chung_tu, thoi_diem_lap)` | Q07, Q14 | Q07 sắp xếp theo thời điểm nhưng không lọc loại; Q14 tổng hợp nhập/xuất. Hiệu quả phụ thuộc chọn lọc và kế hoạch join. |
-| `IX_TV3_CT_CHUNG_TU_KHO_MaVatTu_MaChungTu` | `CT_CHUNG_TU_KHO(ma_vat_tu, ma_chung_tu)` | Q14 | Thứ tự đầu giúp join từ danh mục vật tư sang dòng kho. Q08 nối theo mã chứng từ, nên index này không tối ưu đường nối đó. |
-| `IX_TV3_PHAT_SINH_CHANG_MaChang_TrangThai` | `PHAT_SINH_CHANG(ma_chang, trang_thai)` | Q15; `fn_TV3_TinhChiPhiPhatSinh` Lần 4 | Q15 nối theo `ma_chang` nhưng không lọc trạng thái. Function lọc thêm `tinh_phi`; cần đo trước khi cân nhắc thêm cột. |
+| `IX_TV3_VH_Loai_TuNgay` | `VAN_HANH_PHONG(loai_phieu,tu_ngay,ma_phieu_vh)` | Q03 | `loai_phieu` la computed column; phu thuoc SET option va tinh hop le computed-index tren SQL Server muc tieu. |
+| `IX_TV3_SU_CO_PHONG_Phong_ThoiDiem` | `SU_CO_PHONG(ma_phong,thoi_diem_ghi_nhan)` | Q09, Q13 | Ho tro tra cuu va nhom theo phong. |
+| `IX_TV3_CTK_Loai_LucLap` | `CHUNG_TU_KHO(loai_chung_tu,luc_lap)` | Q07, Q14 | Q07 khong loc loai; loi ich phu thuoc tai trong thuc te. |
+| `IX_TV3_CTKHO_VatTu_ChungTu` | `CHI_TIET_CHUNG_TU_KHO(ma_vat_tu,ma_chung_tu)` | Q14 | DDL da co PK/FK/index; kiem tra overlap tren database truoc khi chay. |
+| `IX_TV3_PS_Chang_TrangThai` | `PHAT_SINH_CHANG(ma_chang,trang_thai)` | Q15, function chi phi | Function loc them `tinh_phi`, `thuoc_goi`; chua them INCLUDE khi chua co so do. |
 
-Script `database/performance/INDEX_TV3_05_Indexes.sql` kiểm tra bảng/cột và index có cùng tiền tố khóa trước khi tạo, không xóa index, không dùng `INCLUDE`/filtered index. Script mặc định dừng; chỉ mở chốt xác nhận khi đã kết nối đúng database test/bản sao độc lập. Kiểm tra metadata không thay thế việc xác minh DDL và đánh giá index tương đương với DBA.
+## Quy trinh SSMS
 
-## Cách chạy benchmark trong SSMS
+1. Dung ban sao test doc lap co schema va du lieu dai dien; xac nhan database name/schema version, index hien co va quyen phe duyet.
+2. Bat **Include Actual Execution Plan** (`Ctrl+M`), chay `database/performance/BENCHMARK_TV3_Index_Performance.sql` truoc index. Luu Messages va actual plans.
+3. Ghi logical reads theo bang (STATISTICS IO), CPU/elapsed (STATISTICS TIME), plan/operator, row estimate so voi actual va so dong du lieu.
+4. Tren cung ban sao, mo chot trong `INDEX_TV3_05_Indexes.sql` sau khi DBA review; khong dung script o DB shared/production.
+5. Chay lai workload voi cung tham so va du lieu, ghi so lieu sau. So sanh ke hoach thuc thi va ca chi phi ghi/lap index.
 
-1. Dùng database test hoặc bản sao độc lập đã được phê duyệt, có bộ dữ liệu cố định và đủ đại diện. Không chạy DDL index trên database dùng chung/production.
-2. Mở `database/performance/BENCHMARK_TV3_Index_Performance.sql`, bật **Include Actual Execution Plan** (`Ctrl+M`). Chạy các truy vấn trước khi tạo index; lưu tab Messages và plan thực tế.
-3. Ghi logical reads theo từng bảng từ `SET STATISTICS IO`, CPU time/elapsed time từ `SET STATISTICS TIME`, cùng scan/seek, sort, join, estimate-vs-actual rows và cảnh báo plan. Lặp đủ lần theo quy trình nhóm đã thống nhất; không xóa cache trên môi trường dùng chung.
-4. Sau khi xác minh DDL, index hiện có và quyền hạn, chạy `INDEX_TV3_05_Indexes.sql` trên cùng database test (mở chốt xác nhận trong script). Chạy lại đúng các truy vấn với tham số, dữ liệu và điều kiện tương đương.
-5. So sánh actual plan và số đo trước/sau. Ghi phiên bản SQL Server, cấu hình, số dòng bảng, thời điểm chạy, lượt chạy, tham số và mọi thay đổi dữ liệu. Không kết luận tăng tốc chỉ từ một lần chạy.
+Khong xoa cache o moi truong dung chung; khong dung Estimated Plan thay Actual Plan. Khong ket luan tang toc khi chua co do thuc te.
 
-Benchmark gồm Q03, Q09, Q13, Q14, Q15 và Q19. Một vài index chỉ là ứng viên gián tiếp cho truy vấn tương ứng; optimizer có thể chọn plan khác hoặc không dùng index. Đánh giá lợi ích đọc cùng chi phí ghi/lưu trữ trước khi chốt.
+| Query | Logical reads truoc/sau | CPU ms truoc/sau | Elapsed ms truoc/sau | Actual plan va nhan xet |
+|---|---|---|---|---|
+| Q03 | Chua do | Chua do | Chua do | Chua do |
+| Q09 | Chua do | Chua do | Chua do | Chua do |
+| Q13 | Chua do | Chua do | Chua do | Chua do |
+| Q14 | Chua do | Chua do | Chua do | Chua do |
+| Q15 | Chua do | Chua do | Chua do | Chua do |
+| Q19 | Chua do | Chua do | Chua do | Chua do |
 
-## Bảng kết quả (để trống đến khi đo)
-
-| Truy vấn | Logical reads trước | CPU ms trước | Elapsed ms trước | Plan trước | Logical reads sau | CPU ms sau | Elapsed ms sau | Plan sau | Nhận xét |
-|---|---:|---:|---:|---|---:|---:|---:|---|---|
-| Q03 | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo |
-| Q09 | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo |
-| Q13 | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo |
-| Q14 | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo |
-| Q15 | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo |
-| Q19 | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo | Chưa đo |
-
-## Cần xác nhận trước khi áp dụng
-
-- DDL đã review của các bảng nêu trên, kiểu/độ dài cột và phiên bản SQL Server.
-- Danh sách index thực tế trên database mục tiêu và xác nhận không tạo index trùng/dư thừa.
-- Tên database test/bản sao độc lập, dữ liệu và người phê duyệt chạy DDL.
-- Mã loại/trạng thái và tần suất thực tế của các truy vấn TV3.
-- Kết quả actual plan/IO/TIME sau khi chạy benchmark; hiện chưa có kết quả đo.
+The metadata guard detects an existing index with the proposed leading key columns. Review any index with a different key order/include/filter manually before deployment. Computed-column SET settings and benefit remain unverified until isolated test database measurement.
