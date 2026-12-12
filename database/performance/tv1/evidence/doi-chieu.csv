@@ -1,0 +1,4 @@
+query,logical_reads_before,logical_reads_after,statement_elapsed_before_ms,statement_elapsed_after_ms,evidence_source
+Q01a,26,26,3,,user_report_in_Work
+Q01b,66,66,4,,user_report_in_Work
+Q04,16,16,2,2,user_report_in_Work
