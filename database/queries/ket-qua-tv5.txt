@@ -1,0 +1,103 @@
+-- Kết quả chạy database/queries/tv5_quan_ly.sql ngay sau khi nạp fixture (chưa chạy kiểm thử), SQL Server 2022, ngày 05/12/2026.
+-- Q18 (nhật ký) phụ thuộc giờ chạy và tài khoản nạp fixture.
+
+ma_hang|ten_hang|trang_thai_ban|tong_phong|dang_kinh_doanh|ngung_kinh_doanh
+-------|--------|--------------|----------|---------------|----------------
+1|Tiêu chuẩn|MO_BAN|5|4|1
+2|Deluxe|MO_BAN|2|2|0
+3|Suite|MO_BAN|1|1|0
+4|Gia đình|NGUNG_BAN|0|0|0
+ma_hang|ten_hang|gia_thuong|gia_le
+-------|--------|----------|------
+1|Tiêu chuẩn|550000|800000
+2|Deluxe|900000|1300000
+3|Suite|1800000|NULL
+ma_hang|ten_hang|loai_dem_thieu_gia
+-------|--------|------------------
+3|Suite|LE
+ma_hang|ten_hang|loai_dem|tu_ngay|den_ngay|don_gia|gia_truoc|phan_tram_thay_doi
+-------|--------|--------|-------|--------|-------|---------|------------------
+1|Tiêu chuẩn|LE|2026-01-01|NULL|800000|NULL|NULL
+1|Tiêu chuẩn|THUONG|2026-01-01|2026-12-01|500000|NULL|NULL
+1|Tiêu chuẩn|THUONG|2026-12-01|NULL|550000|500000|10.00
+2|Deluxe|LE|2026-01-01|NULL|1300000|NULL|NULL
+2|Deluxe|THUONG|2026-01-01|NULL|900000|NULL|NULL
+3|Suite|THUONG|2026-01-01|NULL|1800000|NULL|NULL
+ngay_bat_dau|ngay_ket_thuc|so_ngay_le
+------------|-------------|----------
+2026-12-24|2026-12-25|2
+2026-12-31|2027-01-01|2
+ngay|phong_co_khach|phong_ban_duoc|cong_suat_phan_tram
+----|--------------|--------------|-------------------
+2026-12-01|1|7|14.29
+2026-12-02|2|7|28.57
+2026-12-03|3|7|42.86
+2026-12-04|2|7|28.57
+2026-12-05|2|6|33.33
+2026-12-06|1|6|16.67
+2026-12-07|0|6|.00
+ma_hang|ten_hang|so_dem_ban|doanh_thu_phong|xep_hang
+-------|--------|----------|---------------|--------
+2|Deluxe|6|5400000|1
+1|Tiêu chuẩn|7|3850000|2
+phuong_thuc|so_giao_dich|tu_coc|tu_thu|tong
+-----------|------------|------|------|----
+CHUYEN_KHOAN|4|4425000|500000|4925000
+TIEN_MAT|2|540000|1800000|2340000
+THE|1|0|1155000|1155000
+ngay|tien_rong|luy_ke|trung_binh_ngay|so_voi_tb
+----|---------|------|---------------|---------
+2026-11-22|1800000|1800000|1155714|Cao hơn TB
+2026-11-25|495000|2295000|1155714|Không cao hơn TB
+2026-11-28|540000|2835000|1155714|Không cao hơn TB
+2026-11-30|330000|3165000|1155714|Không cao hơn TB
+2026-12-02|-330000|2835000|1155714|Không cao hơn TB
+2026-12-03|500000|3335000|1155714|Không cao hơn TB
+2026-12-04|4755000|8090000|1155714|Cao hơn TB
+ma_nhan_vien|ho_ten|ten_vai_tro|bo_phan|tu_luc|nguoi_phan_cong
+------------|------|-----------|-------|------|---------------
+1|Nguyễn Quản Lý An|Quản lý|(Toàn khách sạn)|2026-01-01 08:00:00|NULL
+2|Trần Lễ Tân Bình|Lễ tân|Lễ tân|2026-01-01 08:00:00|Nguyễn Quản Lý An
+3|Lê Thu Ngân Chi|Thu ngân|Thu ngân|2026-01-01 08:00:00|Nguyễn Quản Lý An
+4|Phạm Buồng Phòng Dũng|Buồng phòng|Buồng phòng|2026-01-01 08:00:00|Nguyễn Quản Lý An
+5|Hoàng Trưởng BP Lan|Trưởng bộ phận|Buồng phòng|2026-06-01 08:00:00|Nguyễn Quản Lý An
+ma_nhan_vien|ho_ten|sql_login
+------------|------|---------
+7|Đỗ Mới Vào Khoa|nv_khoa
+ma_bo_phan|ten_bo_phan|so_nhan_vien
+----------|-----------|------------
+4|Buồng phòng|2
+ho_ten|lan_thu|ten_vai_tro|tu_luc|den_luc|so_ngay_giu|vai_tro_tiep_theo
+------|-------|-----------|------|-------|-----------|-----------------
+Nguyễn Quản Lý An|1|Quản lý|2026-01-01 08:00:00|NULL|NULL|NULL
+Trần Lễ Tân Bình|1|Lễ tân|2026-01-01 08:00:00|NULL|NULL|NULL
+Lê Thu Ngân Chi|1|Thu ngân|2026-01-01 08:00:00|NULL|NULL|NULL
+Phạm Buồng Phòng Dũng|1|Buồng phòng|2026-01-01 08:00:00|NULL|NULL|NULL
+Hoàng Trưởng BP Lan|1|Buồng phòng|2026-01-01 08:00:00|2026-06-01 08:00:00|151|Trưởng bộ phận
+Hoàng Trưởng BP Lan|2|Trưởng bộ phận|2026-06-01 08:00:00|NULL|NULL|NULL
+Vũ Đã Nghỉ Hà|1|Lễ tân|2026-01-01 08:00:00|2026-09-01 08:00:00|243|NULL
+ma_su_co|so_phong|mo_ta|thoi_diem_ghi_nhan|nguoi_ghi_nhan|so_gio_ton_dong
+--------|--------|-----|------------------|--------------|---------------
+3|102|Bóng đèn đầu giường hỏng|2026-12-05 08:00:00|Phạm Buồng Phòng Dũng|4
+ma_boi_thuong|loai_ho_tro|gia_tri|ly_do|nguon|mo_ta_su_co|phong_su_co|noi_dung_phan_hoi|ma_don|khach_hang
+-------------|-----------|-------|-----|-----|-----------|-----------|-----------------|------|----------
+2|VOUCHER|500000|Điều hòa hỏng dịp lễ|Sự cố|Điều hòa phòng 301 không lạnh|301|NULL|4|Trần Thị Hoa
+1|BOI_THUONG|200000|Rò nước làm phiền khách|Sự cố|Rò nước nhà tắm phòng 201|201|NULL|2|Nguyễn Văn Minh
+nguoi_duyet|loai_ho_tro|so_ho_so|tong_gia_tri
+-----------|-----------|--------|------------
+Nguyễn Quản Lý An|VOUCHER|1|300000
+ma_phan_hoi|noi_dung|luc_gui|khach_hang|ma_don|so_gio_cho
+-----------|--------|-------|----------|------|----------
+1|Phòng ồn vào ban đêm|2026-12-04 15:00:00|Nguyễn Văn Minh|1|21
+nguoi_thuc_hien|hanh_dong|so_lan|lan_gan_nhat
+---------------|---------|------|------------
+Nguyễn Quản Lý An|THEM_GIA|6|2026-12-05 22:36:31
+so_phong|ten_hang|so_dem|tb_cung_hang
+--------|--------|------|------------
+201|Deluxe|4|3.00
+101|Tiêu chuẩn|3|1.75
+102|Tiêu chuẩn|4|1.75
+ma_dich_vu|ten_dich_vu
+----------|-----------
+1|Ăn sáng
+4|Đưa đón sân bay

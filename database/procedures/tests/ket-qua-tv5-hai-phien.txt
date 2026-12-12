@@ -1,0 +1,8 @@
+-- Kết quả 102_hai_phien_tv5.sql trên SQL Server 2022 (16.0.4315.2), mỗi ca dựng lại CSDL HotelBooking_TV5_Demo, hai phiên sqlcmd chạy song song, ngày 05/12/2026.
+-- ca|phien|ma_loi|noi_dung|ms_tu_luc_goi|hang_phong_105|trang_thai_ho_so_1
+C01|A|0|Lễ tân giữ khóa phòng 105 rồi nhả|8003|1|CHO_DUYET
+C01|B|55000|Phòng đang được lễ tân/vận hành thao tác, thử lại sau.|5041|1|CHO_DUYET
+C02|A|0|Lễ tân giữ khóa phòng 105 rồi nhả|2005|1|CHO_DUYET
+C02|B|0|Thành công|1527|2|CHO_DUYET
+C03|A|0|Đã duyệt hồ sơ #1|3038|1|DA_DUYET
+C03|B|55022|Hồ sơ đã được xử lý, không duyệt lại.|2530|1|DA_DUYET
