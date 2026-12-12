@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | TV1 — Khách hàng | [README TV1](README_tv1.md) | Có bộ dữ liệu 39 bảng dùng cho lab TV1. Script audit có hậu tố `_lab` và các bộ test chỉ chạy trong lab, không cài/chạy trên CSDL chung. |
 | TV2 — Lễ tân | [Truy vấn](queries/README_tv2.md), [view](views/README_tv2.md), [thủ tục](procedures/README_tv2.md), [trigger](triggers/README_tv2.md) | Phần đã có trên main, giữ nguyên. |
-| TV3 — Vận hành | [ERD tham khảo](../docs/design/ERD_NhanVien_TV3.png) | Chưa tích hợp 6 script SQL và hướng dẫn đo tương ứng. Nhánh `feature/employees` còn tham chiếu `CT_CHUNG_TU_KHO`, `SU_CO` hoặc `AUDIT_LOG` thay vì dùng cấu trúc của DDL chung. Không xem ERD này là lược đồ để tạo bảng. |
+| TV3 — Vận hành | [Bản nộp tham khảo](../submissions/tv3/README.md), [ERD](../docs/design/ERD_NhanVien_TV3.png) | Bản nộp ở ngoài bộ cài chung. Chưa cài SQL TV3 cho tới khi sửa và kiểm thử nghiệp vụ. |
 | TV4 — Thu ngân | [README TV4](README_tv4.md) | Phần đã có trên main, giữ nguyên. |
 | TV5 — Quản lý | [README TV5](README_tv5.md) | Giữ các script và minh chứng riêng, không đưa `tv5_upload.zip` vào main. |
 
