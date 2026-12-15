@@ -1,4 +1,4 @@
-﻿-- SSMS: Chọn DB rỗng VanDap_Fixture_<mã> hoặc VanDap_Bench_<mã>. F5 toàn tệp. Mở tab riêng, chọn cùng DB, chạy 002 (dữ liệu mẫu) rồi 003 (nghiệp vụ và 5 chỉ mục đo).
+﻿-- SSMS: Chọn một cơ sở dữ liệu người dùng mới và rỗng (tên tùy chọn). F5 toàn tệp. Mở tab riêng, chọn cùng DB, chạy 002 (dữ liệu mẫu) rồi 003 (nghiệp vụ và 5 chỉ mục đo).
 -- Mục lục theo TV và loại. Ctrl+F dấu [mã] để tới mục.
 -- TV1 | Bảng | B-KHACH_HANG | KHACH_HANG — Tạo bảng KHACH_HANG và các ràng buộc khai báo tại bảng.
 -- TV1 | Bảng | B-PHAN_HOI | PHAN_HOI — Tạo bảng PHAN_HOI và các ràng buộc khai báo tại bảng.
@@ -62,7 +62,7 @@
 -- TV5 | FK bổ sung | FK-FK_XU_LY_SU_CO_PHUONG_AN | FK_XU_LY_SU_CO_PHUONG_AN — Kiểm liên kết của bảng XU_LY_SU_CO với khóa đích khai báo bên dưới.
 SET NOEXEC OFF;
 GO
-IF (DB_NAME() NOT LIKE 'VanDap[_]Fixture[_]_%' AND DB_NAME() NOT LIKE 'VanDap[_]Bench[_]_%')
+IF DB_ID() <= 4
  OR EXISTS(SELECT 1 FROM sys.tables WHERE is_ms_shipped=0)
  OR EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'VanDap.Schema')
 BEGIN
@@ -82,7 +82,7 @@ SET NUMERIC_ROUNDABORT OFF;
 SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
 
-IF DB_NAME() IN (N'master', N'tempdb', N'model', N'msdb')
+IF DB_ID() <= 4
    OR EXISTS (SELECT 1 FROM sys.tables WHERE is_ms_shipped = 0)
     THROW 52410, N'File 001 chỉ chạy trên cơ sở dữ liệu đồ án rỗng. Kiểm tra ô chọn database trong SSMS.', 1;
 

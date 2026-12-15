@@ -1,5 +1,5 @@
 ﻿-- 002 | Nạp dữ liệu mẫu sau 001 trên cùng DB. Bấm F5 toàn tệp. Mặc định nạp fixture.
--- Để đo, dùng DB VanDap_Bench_<mã> mới và đặt @Benchmark=1. Sau đó mở 003 ở tab riêng.
+-- Để đo, dùng DB mới dành riêng cho đo hiệu năng và đặt @Benchmark=1. Sau đó mở 003 ở tab riêng.
 -- Mục lục theo TV và loại. Ctrl+F dấu [mã] để tới mục.
 -- Dùng chung | Chỉ mục tạm | TMP-IX_Khach_stt | IX_Khach_stt — Tra khóa stt của bảng tạm #Khach khi sinh dữ liệu đo.
 -- Dùng chung | Chỉ mục tạm | TMP-IX_Luot_n | IX_Luot_n — Tra khóa n của bảng tạm #Luot khi sinh dữ liệu đo.
@@ -22,15 +22,14 @@ SET NUMERIC_ROUNDABORT OFF;
 SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
 DECLARE @Benchmark bit=0;
-IF NOT ((DB_NAME() LIKE 'VanDap[_]Fixture[_]_%' AND @Benchmark=0)
- OR (DB_NAME() LIKE 'VanDap[_]Bench[_]_%' AND @Benchmark=1))
+IF DB_ID() <= 4 OR @@TRANCOUNT <> 0 OR @Benchmark IS NULL
  OR NOT EXISTS(SELECT 1 FROM sys.extended_properties
    WHERE class=0 AND name=N'VanDap.Schema' AND CONVERT(nvarchar(100),value)=N'VD-3NF-2')
  OR (SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0)<>39
  OR EXISTS(SELECT 1 FROM sys.foreign_keys WHERE is_disabled=1 OR is_not_trusted=1)
  OR EXISTS(SELECT 1 FROM sys.check_constraints WHERE is_disabled=1 OR is_not_trusted=1)
 BEGIN
- RAISERROR(N'002 cần đúng chế độ, đúng DB và lược đồ do 001 tạo.',16,1);
+ RAISERROR(N'002 cần lược đồ hợp lệ do 001 tạo và không được có giao dịch đang mở.',16,1);
  SET NOEXEC ON;
 END;
 DECLARE @lock int, @rows bit=0, @query nvarchar(max);
@@ -45,6 +44,7 @@ BEGIN TRY
  EXEC sys.sp_executesql @query,N'@rows bit OUTPUT',@rows OUTPUT;
  IF @rows=1 THROW 53923,N'DB đã có dữ liệu. Dùng DB mới để dựng lại.',1;
  EXEC sys.sp_addextendedproperty @name=N'VanDap.002',@value=N'Da bat dau';
+ EXEC sys.sp_addextendedproperty @name=N'VanDap.002.Benchmark',@value=@Benchmark;
  COMMIT;
 END TRY
 BEGIN CATCH
@@ -63,9 +63,6 @@ GO
 IF (SELECT benchmark FROM #VanDap)=1 RETURN;
 -- Danh mục, nhân sự và giá bán
 -- Dữ liệu mẫu cho schema theo thành viên, mốc 67e88ea.
-IF DB_NAME() NOT LIKE 'VanDap[_]Fixture[_]_%'
-    THROW 51000, N'Hãy chọn VanDap_Fixture_<ma> trong SSMS.', 1;
-
 IF @@TRANCOUNT <> 0
     THROW 51005, N'Phiên này còn giao dịch mở. Dừng trước khi nạp.', 1;
 SET IMPLICIT_TRANSACTIONS OFF;
@@ -267,9 +264,6 @@ GO
 IF (SELECT benchmark FROM #VanDap)=1 RETURN;
 -- Lượt, đơn, cọc và xác nhận
 -- Dữ liệu mẫu cho schema theo thành viên, mốc 67e88ea.
-IF DB_NAME() NOT LIKE 'VanDap[_]Fixture[_]_%'
-    THROW 51000, N'Hãy chọn VanDap_Fixture_<ma> trong SSMS.', 1;
-
 IF @@TRANCOUNT <> 0
     THROW 51005, N'Phiên này còn giao dịch mở. Dừng trước khi nạp.', 1;
 SET IMPLICIT_TRANSACTIONS OFF;
@@ -435,9 +429,6 @@ GO
 IF (SELECT benchmark FROM #VanDap)=1 RETURN;
 -- Chặng ở, kho, dịch vụ, sự cố và phản hồi
 -- Dữ liệu mẫu cho schema theo thành viên, mốc 67e88ea.
-IF DB_NAME() NOT LIKE 'VanDap[_]Fixture[_]_%'
-    THROW 51000, N'Hãy chọn VanDap_Fixture_<ma> trong SSMS.', 1;
-
 IF @@TRANCOUNT <> 0
     THROW 51005, N'Phiên này còn giao dịch mở. Dừng trước khi nạp.', 1;
 SET IMPLICIT_TRANSACTIONS OFF;
@@ -590,9 +581,6 @@ GO
 IF (SELECT benchmark FROM #VanDap)=1 RETURN;
 -- Hóa đơn, thanh toán và kiểm toán
 -- Dữ liệu mẫu cho schema theo thành viên, mốc 67e88ea.
-IF DB_NAME() NOT LIKE 'VanDap[_]Fixture[_]_%'
-    THROW 51000, N'Hãy chọn VanDap_Fixture_<ma> trong SSMS.', 1;
-
 IF @@TRANCOUNT <> 0
     THROW 51005, N'Phiên này còn giao dịch mở. Dừng trước khi nạp.', 1;
 SET IMPLICIT_TRANSACTIONS OFF;
@@ -781,8 +769,6 @@ SET CONCAT_NULL_YIELDS_NULL ON;
 SET NUMERIC_ROUNDABORT OFF;
 SET QUOTED_IDENTIFIER ON;
 
-IF DB_NAME() NOT LIKE 'VanDap[_]Bench[_]_%'
-    THROW 52400, N'Chỉ chạy trong DB thử riêng có tên VanDap_Bench_<mã>.', 1;
 IF (SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo')) <> 39
    OR OBJECT_ID(N'dbo.LUOT_GIU_PHONG', 'U') IS NULL
    OR COL_LENGTH(N'dbo.DON_DAT_PHONG', N'mien_coc_ap_dung') IS NULL

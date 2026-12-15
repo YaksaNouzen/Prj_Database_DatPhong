@@ -120,9 +120,12 @@ SET CONCAT_NULL_YIELDS_NULL ON;
 SET NUMERIC_ROUNDABORT OFF;
 SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
-DECLARE @Benchmark bit=CASE WHEN DB_NAME() LIKE 'VanDap[_]Bench[_]_%' THEN 1 ELSE 0 END;
+-- Ưu tiên chế độ 002 đã lưu; chỉ nhận diện theo tiền tố cho DB đã nạp bằng 002 bản cũ.
+DECLARE @Benchmark bit=COALESCE(
+ (SELECT TRY_CONVERT(bit,value) FROM sys.extended_properties WHERE class=0 AND name=N'VanDap.002.Benchmark'),
+ CASE WHEN DB_NAME() LIKE 'VanDap[_]Bench[_]_%' THEN 1 ELSE 0 END);
 DECLARE @Test bit=0;
-IF @@TRANCOUNT<>0 OR NOT ((DB_NAME() LIKE 'VanDap[_]Fixture[_]_%') OR (@Benchmark=1 AND @Test=0))
+IF DB_ID()<=4 OR @@TRANCOUNT<>0 OR (@Benchmark=1 AND @Test<>0)
  OR NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'VanDap.Schema' AND CONVERT(nvarchar(100),value)=N'VD-3NF-2')
  OR NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'VanDap.002' AND CONVERT(nvarchar(100),value)=N'Da nap')
 BEGIN
