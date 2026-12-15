@@ -1,4 +1,4 @@
-﻿-- TV2 | Demo hai phiên giữ cùng phòng. Chạy nguyên file một lần SAU 001 và 002.
+-- TV2 | Demo hai phiên giữ cùng phòng. Chạy nguyên file một lần SAU 001 → 002 → 003.
 -- Chỉ dành cho bản vấn đáp chạy riêng có tên VanDap_Fixture_DongThoi hoặc ..._QA / ..._<tên>.
 -- Bốn lệnh chạy demo nằm trong chú thích ở cuối file, không tự chạy khi bấm F5.
 SET NOEXEC OFF;
@@ -6,9 +6,9 @@ GO
 IF NOT (DB_NAME() = N'VanDap_Fixture_DongThoi' OR DB_NAME() LIKE N'VanDap[_]Fixture[_]DongThoi[_]%')
    OR OBJECT_ID(N'dbo.usp_TV2_GiuPhong', N'P') IS NULL
    OR OBJECT_ID(N'dbo.ufn_TV2_PhongTrongTheoKy', N'IF') IS NULL
-   OR NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'VanDap.002')
+   OR NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'VanDap.003' AND CONVERT(nvarchar(100),value)=N'Hoan tat')
 BEGIN
-    RAISERROR(N'Chọn database VanDap_Fixture_DongThoi đã chạy 001 → 002 (mặc định).',16,1);
+    RAISERROR(N'Chọn database VanDap_Fixture_DongThoi đã chạy 001 → 002 → 003 (mặc định).',16,1);
     SET NOEXEC ON;
 END;
 GO
@@ -73,7 +73,7 @@ BEGIN
 
         SELECT @Phong=ma_phong FROM dbo.PHONG WHERE so_phong=N'VD-ĐỒNG-THỜI';
         SELECT @Hang=ma_hang,@Den=ngay_den,@Di=ngay_di
-        FROM dbo.DON_DAT_PHONG WHERE ma_don=@MaDon AND trang_thai='CHO_XEP';
+        FROM dbo.v3_DON_DAT_PHONG WHERE ma_don=@MaDon AND trang_thai='CHO_XEP';
 
         IF NOT EXISTS (SELECT 1 FROM dbo.ufn_TV2_PhongTrongTheoKy(@Hang,@Den,@Di,@Moc,NULL) WHERE ma_phong=@Phong)
             THROW 53702,N'Phòng không trống hoặc đơn thử này đã chạy.',1;
@@ -103,7 +103,7 @@ BEGIN
 END;
 GO
 
--- [SAU] Chạy chính procedure gốc của 002. Lớp bọc chỉ chọn ID thử và hiện kết quả dễ đọc.
+-- [SAU] Chạy chính procedure gốc của 003. Lớp bọc chỉ chọn ID thử và hiện kết quả dễ đọc.
 CREATE OR ALTER PROCEDURE dbo.usp_VD_GiuPhong_SauKhoa
     @MaDon int
 AS
@@ -115,7 +115,7 @@ BEGIN
         THROW 53703,N'Chỉ dùng đơn thử ở DB Đồng Thời.',1;
 
     DECLARE @Phong int = (SELECT ma_phong FROM dbo.PHONG WHERE so_phong=N'VD-ĐỒNG-THỜI');
-    IF @Phong IS NULL THROW 53704,N'Chưa nạp dữ liệu 003.',1;
+    IF @Phong IS NULL THROW 53704,N'Chưa nạp dữ liệu 004.',1;
     BEGIN TRY
         EXEC dbo.usp_TV2_GiuPhong @MaDon=@MaDon,@MaPhong=@Phong,@MaLeTan=1;
         SELECT @@SPID AS phien,@MaDon AS ma_don,N'Đã ghi lượt giữ' AS ket_qua;
@@ -131,15 +131,15 @@ GO
 -- [KET-QUA] Chỉ xem hai cặp đơn thử, không xem lẫn dữ liệu ứng dụng.
 SELECT CASE WHEN d.ma_don<91003 THEN N'Trước khóa' ELSE N'Sau khóa' END AS ca,
        d.ma_don,d.trang_thai,p.so_phong,g.ma_giu,g.ngay_den_giu,g.ngay_di_giu
-FROM dbo.DON_DAT_PHONG AS d
-LEFT JOIN dbo.LUOT_GIU_PHONG AS g ON g.ma_don=d.ma_don
+FROM dbo.v3_DON_DAT_PHONG AS d
+LEFT JOIN dbo.v3_LUOT_GIU_PHONG AS g ON g.ma_don=d.ma_don
 LEFT JOIN dbo.PHONG AS p ON p.ma_phong=g.ma_phong
 WHERE d.ma_don BETWEEN 91001 AND 91004
 ORDER BY d.ma_don;
 
 SELECT COUNT(CASE WHEN ma_don IN(91001,91002) THEN 1 END) AS so_luot_truoc,
        COUNT(CASE WHEN ma_don IN(91003,91004) THEN 1 END) AS so_luot_sau
-FROM dbo.LUOT_GIU_PHONG WHERE ma_don BETWEEN 91001 AND 91004;
+FROM dbo.v3_LUOT_GIU_PHONG WHERE ma_don BETWEEN 91001 AND 91004;
 GO
 SET NOEXEC OFF;
 GO

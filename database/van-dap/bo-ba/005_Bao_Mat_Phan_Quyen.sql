@@ -1,11 +1,11 @@
-﻿-- 004 | Phân quyền: chạy sau 001/002, trên DB vấn đáp fixture.
+-- 005 | Phân quyền: chạy sau 001/002/003, trên DB vấn đáp fixture.
 -- Ba tài khoản dùng thử chỉ tồn tại trong transaction; cuối file ROLLBACK.
 IF DB_NAME() NOT LIKE N'VanDap[_]Fixture[_]%' OR @@TRANCOUNT <> 0
-    THROW 53800,N'Chọn DB fixture đã chạy 001/002, không mở sẵn giao dịch.',1;
+    THROW 53800,N'Chọn DB fixture đã chạy 001/002/003, không mở sẵn giao dịch.',1;
 IF DATABASE_PRINCIPAL_ID(N'vd_buong_phong') IS NULL
    OR DATABASE_PRINCIPAL_ID(N'vd_thu_ngan') IS NULL
    OR DATABASE_PRINCIPAL_ID(N'vd_van_hanh') IS NULL
-    THROW 53801,N'Chưa có đủ 3 role của file 002.',1;
+    THROW 53801,N'Chưa có đủ 3 role của file 003.',1;
 IF DATABASE_PRINCIPAL_ID(N'kt_buong_phong') IS NOT NULL
    OR DATABASE_PRINCIPAL_ID(N'kt_thu_ngan') IS NOT NULL
    OR DATABASE_PRINCIPAL_ID(N'kt_van_hanh') IS NOT NULL

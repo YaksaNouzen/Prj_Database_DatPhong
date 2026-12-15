@@ -1,4 +1,4 @@
-﻿-- SSMS: chọn DB rỗng VanDap_Fixture_<mã> hoặc VanDap_Bench_<mã>, F5 toàn file một lần. Sau đó mở 002 trong tab bất kỳ và chọn cùng DB. 001 tạo chỉ mục/FK nền; năm chỉ mục đo trước/sau nằm ở 002.
+﻿-- SSMS: Chọn DB rỗng VanDap_Fixture_<mã> hoặc VanDap_Bench_<mã>. F5 toàn tệp. Mở tab riêng, chọn cùng DB, chạy 002 (dữ liệu mẫu) rồi 003 (nghiệp vụ và 5 chỉ mục đo).
 -- Mục lục theo TV và loại. Ctrl+F dấu [mã] để tới mục.
 -- TV1 | Bảng | B-KHACH_HANG | KHACH_HANG — Tạo bảng KHACH_HANG và các ràng buộc khai báo tại bảng.
 -- TV1 | Bảng | B-PHAN_HOI | PHAN_HOI — Tạo bảng PHAN_HOI và các ràng buộc khai báo tại bảng.
@@ -17,7 +17,6 @@
 -- TV2 | Chỉ mục nền | I-UX_CHANG_LUU_TRU_don_dang_su_dung | UX_CHANG_LUU_TRU_don_dang_su_dung — Bảo đảm duy nhất cho khóa UX_CHANG_LUU_TRU_don_dang_su_dung của bảng CHANG_LUU_TRU theo điều kiện bên dưới.
 -- TV2 | Chỉ mục nền | I-UX_LUOT_GIU_PHONG_don_giu | UX_LUOT_GIU_PHONG_don_giu — Bảo đảm duy nhất cho khóa UX_LUOT_GIU_PHONG_don_giu của bảng LUOT_GIU_PHONG theo điều kiện bên dưới.
 -- TV2 | Chỉ mục nền | I-UX_LUOT_GIU_PHONG_don_xac_nhan | UX_LUOT_GIU_PHONG_don_xac_nhan — Bảo đảm duy nhất cho khóa UX_LUOT_GIU_PHONG_don_xac_nhan của bảng LUOT_GIU_PHONG theo điều kiện bên dưới.
--- TV2 | Chỉ mục nền | I-UX_PHUONG_AN_DOI_PHONG_dinh_danh_co_su_co | UX_PHUONG_AN_DOI_PHONG_dinh_danh_co_su_co — Bảo đảm duy nhất cho khóa UX_PHUONG_AN_DOI_PHONG_dinh_danh_co_su_co của bảng PHUONG_AN_DOI_PHONG theo điều kiện bên dưới.
 -- TV2 | Chỉ mục nền | I-UX_XAC_NHAN_DON_ma_giu | UX_XAC_NHAN_DON_ma_giu — Bảo đảm duy nhất cho khóa UX_XAC_NHAN_DON_ma_giu của bảng XAC_NHAN_DON theo điều kiện bên dưới.
 -- TV2 | Chỉ mục nền | I-UX_XAC_NHAN_DON_ma_phuong_an | UX_XAC_NHAN_DON_ma_phuong_an — Bảo đảm duy nhất cho khóa UX_XAC_NHAN_DON_ma_phuong_an của bảng XAC_NHAN_DON theo điều kiện bên dưới.
 -- TV2 | FK bổ sung | FK-FK_PHUONG_AN_DOI_PHONG_YEU_CAU | FK_PHUONG_AN_DOI_PHONG_YEU_CAU — Kiểm liên kết của bảng PHUONG_AN_DOI_PHONG với khóa đích khai báo bên dưới.
@@ -340,14 +339,14 @@ CREATE TABLE [dbo].[DON_DAT_PHONG] (
     [ma_nv_dong] [int] NULL,
     [hinh_thuc_tinh_gia] [varchar](12) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
     [loai_ky_ap_dung] [varchar](12) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-    [moc_hoan_du_gio]  AS (case when [loai_ky_ap_dung]='THUONG' then (48)  end),
-    [moc_hoan_mot_phan_gio]  AS (case when [loai_ky_ap_dung]='THUONG' then (24)  end),
-    [ty_le_hoan_tu_moc_du]  AS (CONVERT([decimal](5,2),case [loai_ky_ap_dung] when 'THUONG' then (100) when 'LE' then (0)  end)),
-    [ty_le_hoan_tu_moc_mot_phan]  AS (CONVERT([decimal](5,2),case [loai_ky_ap_dung] when 'THUONG' then (50) when 'LE' then (0)  end)),
-    [ty_le_hoan_duoi_moc]  AS (CONVERT([decimal](5,2),case when [loai_ky_ap_dung] IS NOT NULL then (0)  end)),
-    [ty_le_hoan_loi_khach_san]  AS (CONVERT([decimal](5,2),case when [loai_ky_ap_dung] IS NOT NULL then (100)  end)),
+
+
+
+
+
+
     [mien_coc_ap_dung] [bit] NULL,
-    [ty_le_coc_ap_dung]  AS (CONVERT([decimal](5,2),case when [loai_ky_ap_dung]='LE' then (100) when [loai_ky_ap_dung]='THUONG' AND [mien_coc_ap_dung]=(1) then (0) when [loai_ky_ap_dung]='THUONG' AND [mien_coc_ap_dung]=(0) then (30)  end)),
+
     CONSTRAINT [PK_DON_DAT_PHONG] PRIMARY KEY CLUSTERED (	[ma_don] ASC),
     CONSTRAINT [UQ_DON_DAT_PHONG_luot_don] UNIQUE NONCLUSTERED (	[ma_luot] ASC,
     [ma_don] ASC),
@@ -374,7 +373,7 @@ CREATE TABLE [dbo].[CHANG_LUU_TRU] (
     [tu_dem] [date] NOT NULL,
     [den_dem] [date] NOT NULL,
     [don_gia_ap_dung] [decimal](19, 0) NULL,
-    [trang_thai] AS CONVERT(varchar(20),CASE WHEN gio_ra_thuc_te IS NULL THEN 'DANG_SU_DUNG' ELSE 'DA_KET_THUC' END),
+
     [gio_vao_thuc_te] [datetime2](0) NOT NULL,
     [gio_ra_thuc_te] [datetime2](0) NULL,
     [hinh_thuc_bat_dau] [varchar](16) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
@@ -400,7 +399,7 @@ CREATE TABLE [dbo].[HOA_DON_PHONG] (
     [luc_lap] [datetime2](0) NOT NULL,
     [ma_nv_chot] [int] NULL,
     [luc_chot] [datetime2](0) NULL,
-    [trang_thai]  AS (CONVERT([varchar](20),case when [luc_chot] IS NULL then 'NHAP' else 'DA_CHOT' end)),
+
     CONSTRAINT [PK_HOA_DON_PHONG] PRIMARY KEY CLUSTERED (	[ma_hoa_don_phong] ASC),
     CONSTRAINT [UQ_HOA_DON_PHONG_ma_chang] UNIQUE NONCLUSTERED (	[ma_chang] ASC),
     CONSTRAINT [CK_HOA_DON_PHONG_chot] CHECK  (([ma_nv_chot] IS NULL AND [luc_chot] IS NULL OR [ma_nv_chot] IS NOT NULL AND [luc_chot] IS NOT NULL AND [luc_chot]>=[luc_lap])),
@@ -414,8 +413,7 @@ CREATE TABLE [dbo].[HOA_DON_PHONG] (
 CREATE TABLE [dbo].[CHI_TIET_HOA_DON_TONG] (
     [ma_hoa_don_tong] [int] NOT NULL,
     [ma_hoa_don_phong] [int] NOT NULL,
-    CONSTRAINT [PK_CHI_TIET_HOA_DON_TONG] PRIMARY KEY CLUSTERED (	[ma_hoa_don_tong] ASC,
-    [ma_hoa_don_phong] ASC),
+    CONSTRAINT [PK_CHI_TIET_HOA_DON_TONG] PRIMARY KEY CLUSTERED ([ma_hoa_don_phong] ASC),
     CONSTRAINT [FK_CHI_TIET_HOA_DON_TONG_HOA_DON_PHONG] FOREIGN KEY([ma_hoa_don_phong]) REFERENCES [dbo].[HOA_DON_PHONG] ([ma_hoa_don_phong]),
     CONSTRAINT [FK_CHI_TIET_HOA_DON_TONG_HOA_DON_TONG] FOREIGN KEY([ma_hoa_don_tong]) REFERENCES [dbo].[HOA_DON_TONG] ([ma_hoa_don_tong])
 );
@@ -454,18 +452,18 @@ CREATE TABLE [dbo].[LUOT_GIU_PHONG] (
     [don_gia_dem_da_bao] [decimal](19, 0) NULL,
     [muc_coc_da_bao] [decimal](19, 0) NOT NULL,
     [luc_khach_dong_y] [datetime2](0) NULL,
-    [luc_ket_thuc] [datetime2](0) NULL,
+    [gio_dong_som] [datetime2](0) NULL,
     [ly_do_ket_thuc] [varchar](50) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-    [luc_het_han]  AS (dateadd(minute,(30),[luc_giu])) PERSISTED,
+
     [gia_goi_da_bao] [decimal](19, 0) NULL,
-    [hinh_thuc_tinh_gia]  AS (CONVERT([varchar](12),case when [ma_goi] IS NULL then 'THEO_DEM' else 'THEO_GOI' end)),
-    [tong_gia_da_bao]  AS (CONVERT([decimal](19,0),case when [ma_goi] IS NULL then datediff(day,[ngay_den_giu],[ngay_di_giu])*[don_gia_dem_da_bao] else [gia_goi_da_bao] end)) PERSISTED,
+
+
     CONSTRAINT [PK_LUOT_GIU_PHONG] PRIMARY KEY CLUSTERED (	[ma_giu] ASC),
     CONSTRAINT [CK_LUOT_GIU_PHONG_bao_gia] CHECK  (([ma_goi] IS NULL AND [don_gia_dem_da_bao] IS NOT NULL AND [don_gia_dem_da_bao]>=(0) AND [gia_goi_da_bao] IS NULL OR [ma_goi] IS NOT NULL AND [don_gia_dem_da_bao] IS NULL AND [gia_goi_da_bao] IS NOT NULL AND [gia_goi_da_bao]>=(0))),
-    CONSTRAINT [CK_LUOT_GIU_PHONG_ket_thuc] CHECK  (([luc_ket_thuc] IS NULL AND [ly_do_ket_thuc] IS NULL OR [luc_ket_thuc] IS NOT NULL AND [ly_do_ket_thuc] IS NOT NULL AND ([ly_do_ket_thuc]='HET_HAN_GIU' AND [luc_ket_thuc]=[luc_het_han] OR [ly_do_ket_thuc]<>'HET_HAN_GIU' AND [luc_ket_thuc]>=[luc_giu] AND [luc_ket_thuc]<[luc_het_han]))),
-    CONSTRAINT [CK_LUOT_GIU_PHONG_khach_dong_y] CHECK  (([luc_khach_dong_y] IS NULL OR [luc_khach_dong_y]>=[luc_giu] AND [luc_khach_dong_y]<[luc_het_han] AND ([luc_ket_thuc] IS NULL OR [luc_khach_dong_y]<=[luc_ket_thuc]))),
+    CONSTRAINT CK_LUOT_GIU_PHONG_ket_thuc CHECK ((ly_do_ket_thuc IS NULL AND gio_dong_som IS NULL) OR (ly_do_ket_thuc IS NOT NULL AND ((ly_do_ket_thuc='HET_HAN_GIU' AND gio_dong_som IS NULL) OR (ly_do_ket_thuc<>'HET_HAN_GIU' AND gio_dong_som IS NOT NULL AND gio_dong_som>=luc_giu AND gio_dong_som<DATEADD(minute,30,luc_giu))))),
+    CONSTRAINT [CK_LUOT_GIU_PHONG_khach_dong_y] CHECK  (([luc_khach_dong_y] IS NULL OR [luc_khach_dong_y]>=[luc_giu] AND [luc_khach_dong_y]<(dateadd(minute,(30),[luc_giu])) AND ([gio_dong_som] IS NULL OR [luc_khach_dong_y]<=[gio_dong_som]))),
     CONSTRAINT [CK_LUOT_GIU_PHONG_ky_o] CHECK  (([ngay_den_giu]<[ngay_di_giu])),
-    CONSTRAINT [CK_LUOT_GIU_PHONG_tien_coc] CHECK  (([muc_coc_da_bao]>=(0) AND [muc_coc_da_bao]<=[tong_gia_da_bao])),
+    CONSTRAINT [CK_LUOT_GIU_PHONG_tien_coc] CHECK  (([muc_coc_da_bao]>=(0) AND [muc_coc_da_bao]<=(CONVERT([decimal](19,0),case when [ma_goi] IS NULL then datediff(day,[ngay_den_giu],[ngay_di_giu])*[don_gia_dem_da_bao] else [gia_goi_da_bao] end)))),
     CONSTRAINT [CK_LUOT_GIU_PHONG_xac_nhan_dat] CHECK  (([ly_do_ket_thuc] IS NULL OR [ly_do_ket_thuc]<>'XAC_NHAN_DAT' OR [luc_khach_dong_y] IS NOT NULL)),
     CONSTRAINT [FK_LUOT_GIU_PHONG_DON_DAT_PHONG] FOREIGN KEY([ma_don]) REFERENCES [dbo].[DON_DAT_PHONG] ([ma_don]),
     CONSTRAINT [FK_LUOT_GIU_PHONG_GOI] FOREIGN KEY([ma_goi]) REFERENCES [dbo].[GOI_LUU_TRU] ([ma_goi]),
@@ -478,14 +476,12 @@ CREATE TABLE [dbo].[LUOT_GIU_PHONG] (
 -- TV4 | PHAN_BO_THU | Tạo bảng PHAN_BO_THU và các ràng buộc khai báo tại bảng. [B-PHAN_BO_THU]
 CREATE TABLE [dbo].[PHAN_BO_THU] (
     [ma_khoan_thu] [int] NOT NULL,
-    [ma_hoa_don_tong] [int] NOT NULL,
     [ma_hoa_don_phong] [int] NOT NULL,
     [so_tien_phan_bo] [decimal](19, 0) NOT NULL,
     CONSTRAINT [PK_PHAN_BO_THU] PRIMARY KEY CLUSTERED (	[ma_khoan_thu] ASC,
-    [ma_hoa_don_tong] ASC,
     [ma_hoa_don_phong] ASC),
     CONSTRAINT [CK_PHAN_BO_THU_so_tien] CHECK  (([so_tien_phan_bo]>(0))),
-    CONSTRAINT [FK_PHAN_BO_THU_CHI_TIET_HOA_DON_TONG] FOREIGN KEY([ma_hoa_don_tong], [ma_hoa_don_phong]) REFERENCES [dbo].[CHI_TIET_HOA_DON_TONG] ([ma_hoa_don_tong], [ma_hoa_don_phong]),
+    CONSTRAINT [FK_PHAN_BO_THU_CHI_TIET_HOA_DON_TONG] FOREIGN KEY([ma_hoa_don_phong]) REFERENCES [dbo].[CHI_TIET_HOA_DON_TONG] ([ma_hoa_don_phong]),
     CONSTRAINT [FK_PHAN_BO_THU_KHOAN_THU] FOREIGN KEY([ma_khoan_thu]) REFERENCES [dbo].[KHOAN_THU] ([ma_khoan_thu])
 );
 
@@ -513,7 +509,7 @@ CREATE TABLE [dbo].[PHAN_HOI] (
     [ma_don] [int] NULL,
     [noi_dung] [nvarchar](2000) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
     [luc_gui] [datetime2](0) NOT NULL,
-    [trang_thai] AS CONVERT(varchar(20),CASE WHEN luc_ket_thuc IS NOT NULL THEN 'DA_XU_LY' WHEN luc_tiep_nhan IS NOT NULL THEN 'DANG_XU_LY' ELSE 'MOI_GUI' END),
+
     [ma_nv_xu_ly] [int] NULL,
     [luc_tiep_nhan] [datetime2](0) NULL,
     [ket_qua_xu_ly] [nvarchar](2000) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
@@ -551,9 +547,9 @@ CREATE TABLE [dbo].[PHUONG_AN_DOI_PHONG] (
     [ma_nv_xu_ly] [int] NULL,
     [ly_do_khong_ap_dung] [nvarchar](1000) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
     [gia_goi_de_xuat] [decimal](19, 0) NULL,
-    [hinh_thuc_tinh_gia]  AS (CONVERT([varchar](12),case when [ma_goi_de_xuat] IS NULL then 'THEO_DEM' else 'THEO_GOI' end)),
-    [tong_gia_de_xuat]  AS (CONVERT([decimal](19,0),case when [ma_goi_de_xuat] IS NULL then datediff(day,[tu_ngay_de_xuat],[den_ngay_de_xuat])*[don_gia_dem_de_xuat] else [gia_goi_de_xuat] end)),
-    [co_su_co]  AS (CONVERT([bit],case when [ma_su_co] IS NOT NULL then (1) else (0) end)) PERSISTED,
+
+
+
     CONSTRAINT [PK_PHUONG_AN_DOI_PHONG] PRIMARY KEY CLUSTERED (	[ma_phuong_an] ASC),
     CONSTRAINT [CK_PHUONG_AN_DOI_PHONG_ap_dung] CHECK  (([ket_qua_ap_dung] IS NULL AND [luc_xu_ly] IS NULL AND [ma_nv_xu_ly] IS NULL AND [ly_do_khong_ap_dung] IS NULL OR [ket_qua_ap_dung] IS NOT NULL AND [luc_xu_ly] IS NOT NULL AND [ma_nv_xu_ly] IS NOT NULL AND [luc_xu_ly]>=[luc_de_xuat] AND ([luc_phan_hoi] IS NULL OR [luc_xu_ly]>=[luc_phan_hoi]) AND ([ket_qua_ap_dung]='DA_AP_DUNG' AND [ket_qua_phan_hoi] IS NOT NULL AND [ket_qua_phan_hoi]='DONG_Y' AND [ly_do_khong_ap_dung] IS NULL OR [ket_qua_ap_dung]='KHONG_AP_DUNG' AND [ly_do_khong_ap_dung] IS NOT NULL))),
     CONSTRAINT [CK_PHUONG_AN_DOI_PHONG_bao_gia] CHECK  (([ma_goi_de_xuat] IS NULL AND [don_gia_dem_de_xuat] IS NOT NULL AND [don_gia_dem_de_xuat]>=(0) AND [gia_goi_de_xuat] IS NULL OR [ma_goi_de_xuat] IS NOT NULL AND [don_gia_dem_de_xuat] IS NULL AND [gia_goi_de_xuat] IS NOT NULL AND [gia_goi_de_xuat]>=(0))),
@@ -642,8 +638,8 @@ CREATE TABLE [dbo].[VAN_HANH_PHONG] (
     [ma_nv_hoan_tat] [int] NULL,
     [luc_hoan_tat] [datetime2](0) NULL,
     [ghi_chu] [nvarchar](1000) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
-    [loai_phieu]  AS (CONVERT([varchar](12),case when [ma_chang] IS NOT NULL then 'BAN_GIAO' when [ma_phieu_ban_giao] IS NOT NULL then 'DON' else 'BT' end)),
-    [loai_ban_giao]  AS (CONVERT([varchar](16),case when [ma_chang] IS NOT NULL then case when [ma_phong_dich] IS NOT NULL then 'CHUYEN_PHONG' else 'TRA_PHONG' end  end)),
+
+
     CONSTRAINT [PK_VAN_HANH_PHONG] PRIMARY KEY CLUSTERED (	[ma_phieu_vh] ASC),
     CONSTRAINT [CK_VAN_HANH_PHONG_du_lieu_ban_giao] CHECK  (([ma_chang] IS NOT NULL AND [lan_ban_giao] IS NOT NULL AND [lan_ban_giao]>(0) AND [luc_ban_giao] IS NOT NULL AND ([ma_phong_dich] IS NOT NULL AND ([ma_phong] IS NULL OR [ma_phong_dich]<>[ma_phong]) AND [ma_chang_dich] IS NOT NULL AND [ngay_doi_lich] IS NOT NULL OR [ma_phong_dich] IS NULL AND [ma_chang_dich] IS NULL AND [ngay_doi_lich] IS NULL) OR [ma_chang] IS NULL AND [ma_chang_dich] IS NULL AND [ma_phong_dich] IS NULL AND [lan_ban_giao] IS NULL AND [luc_ban_giao] IS NULL AND [ngay_doi_lich] IS NULL)),
     CONSTRAINT [CK_VAN_HANH_PHONG_du_lieu_bao_tri] CHECK  (([ma_chang] IS NULL AND [ma_phieu_ban_giao] IS NULL AND [tu_ngay] IS NOT NULL AND [den_ngay] IS NOT NULL AND [tu_ngay]<[den_ngay] AND [ghi_chu] IS NOT NULL AND len([ghi_chu])>(0) AND [loai_chan] IS NOT NULL AND [trang_thai] IS NOT NULL AND ([loai_chan]='THONG_THUONG' OR [loai_chan]='KHAN_CAP' AND [ma_su_co] IS NOT NULL) AND ([trang_thai]='CHAN_LICH' AND [luc_hoan_tat] IS NULL OR ([trang_thai]='DA_HUY' OR [trang_thai]='DA_KET_THUC') AND [luc_hoan_tat] IS NOT NULL) OR ([ma_chang] IS NOT NULL OR [ma_phieu_ban_giao] IS NOT NULL) AND [tu_ngay] IS NULL AND [den_ngay] IS NULL AND [loai_chan] IS NULL)),
@@ -759,7 +755,7 @@ CREATE TABLE [dbo].[CHI_TIET_HOA_DON_PHONG] (
     [don_gia] [decimal](19, 0) NOT NULL,
     [ma_phat_sinh] [int] NULL,
     [ma_xac_nhan_goi] [int] NULL,
-    [loai_dong]  AS (CONVERT([varchar](20),case when [ma_xac_nhan_goi] IS NOT NULL then 'TIEN_GOI' when [ma_phat_sinh] IS NOT NULL then 'PHI_PHAT_SINH' else 'TIEN_PHONG_DEM' end)),
+
     CONSTRAINT [PK_CHI_TIET_HOA_DON_PHONG] PRIMARY KEY CLUSTERED (	[ma_dong_hd] ASC),
     CONSTRAINT [CK_CHI_TIET_HOA_DON_PHONG_gia_va_so_luong] CHECK  (([so_luong]>(0) AND [don_gia]>=(0))),
     CONSTRAINT [CK_CHI_TIET_HOA_DON_PHONG_nguon] CHECK  (([ma_phat_sinh] IS NULL AND [ma_xac_nhan_goi] IS NULL AND [so_luong]=floor([so_luong]) OR [ma_phat_sinh] IS NULL AND [ma_xac_nhan_goi] IS NOT NULL AND [so_luong]=(1) OR [ma_phat_sinh] IS NOT NULL AND [ma_xac_nhan_goi] IS NULL)),
@@ -781,15 +777,14 @@ CREATE TABLE [dbo].[XU_LY_COC] (
     [luc_xu_ly] [datetime2](0) NOT NULL,
     [ma_nv_xu_ly] [int] NOT NULL,
     [ma_xac_nhan] [int] NULL,
-    [ma_hoa_don_tong] [int] NULL,
     [ma_hoa_don_phong] [int] NULL,
     CONSTRAINT [PK_XU_LY_COC] PRIMARY KEY CLUSTERED (	[ma_xu_ly_coc] ASC),
     CONSTRAINT [UQ_XU_LY_COC_giao_dich] UNIQUE NONCLUSTERED (	[ma_giao_dich_xu_ly] ASC),
     CONSTRAINT [CK_XU_LY_COC_giao_dich] CHECK  ((len([ma_giao_dich_xu_ly])>(0))),
-    CONSTRAINT [CK_XU_LY_COC_hoa_don] CHECK  (([loai_xu_ly]='CAN_TRU' AND [ma_hoa_don_tong] IS NOT NULL AND [ma_hoa_don_phong] IS NOT NULL OR ([loai_xu_ly]='GIU_LAI' OR [loai_xu_ly]='HOAN') AND [ma_hoa_don_tong] IS NULL AND [ma_hoa_don_phong] IS NULL)),
+    CONSTRAINT [CK_XU_LY_COC_hoa_don] CHECK  (([loai_xu_ly]='CAN_TRU' AND [ma_hoa_don_phong] IS NOT NULL OR ([loai_xu_ly]='GIU_LAI' OR [loai_xu_ly]='HOAN') AND [ma_hoa_don_phong] IS NULL)),
     CONSTRAINT [CK_XU_LY_COC_ly_do] CHECK  ((len([ly_do])>(0))),
     CONSTRAINT [CK_XU_LY_COC_so_tien] CHECK  (([so_tien]>(0))),
-    CONSTRAINT [FK_XU_LY_COC_CHI_TIET_HOA_DON_TONG] FOREIGN KEY([ma_hoa_don_tong], [ma_hoa_don_phong]) REFERENCES [dbo].[CHI_TIET_HOA_DON_TONG] ([ma_hoa_don_tong], [ma_hoa_don_phong]),
+    CONSTRAINT [FK_XU_LY_COC_CHI_TIET_HOA_DON_TONG] FOREIGN KEY([ma_hoa_don_phong]) REFERENCES [dbo].[CHI_TIET_HOA_DON_TONG] ([ma_hoa_don_phong]),
     CONSTRAINT [FK_XU_LY_COC_KHOAN_COC] FOREIGN KEY([ma_coc]) REFERENCES [dbo].[KHOAN_COC] ([ma_coc]),
     CONSTRAINT [FK_XU_LY_COC_NV_XU_LY] FOREIGN KEY([ma_nv_xu_ly]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien]),
     CONSTRAINT [FK_XU_LY_COC_XAC_NHAN] FOREIGN KEY([ma_xac_nhan]) REFERENCES [dbo].[XAC_NHAN_DON] ([ma_xac_nhan])
@@ -805,7 +800,7 @@ CREATE TABLE [dbo].[XU_LY_SU_CO] (
     [ma_nv_quyet_dinh] [int] NOT NULL,
     [luc_quyet_dinh] [datetime2](0) NOT NULL,
     [noi_dung_xu_ly] [nvarchar](2000) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
-    [yeu_cau_phuong_an_co_su_co]  AS (CONVERT([bit],(1))) PERSISTED,
+
     CONSTRAINT [PK_XU_LY_SU_CO] PRIMARY KEY CLUSTERED (	[ma_xu_ly_su_co] ASC),
     CONSTRAINT [CK_XU_LY_SU_CO_nguon_su_co] CHECK  (([ma_su_co] IS NOT NULL AND [ma_phuong_an] IS NULL OR [ma_su_co] IS NULL AND [ma_phuong_an] IS NOT NULL)),
     CONSTRAINT [CK_XU_LY_SU_CO_noi_dung] CHECK  ((len([noi_dung_xu_ly])>(0))),
@@ -820,7 +815,7 @@ CREATE TABLE [dbo].[BOI_THUONG_SU_CO] (
     [ma_boi_thuong] [int] IDENTITY(1,1) NOT NULL,
     [ma_xu_ly_su_co] [int] NULL,
     [ma_phan_hoi] [int] NULL,
-    [ma_don] [int] NOT NULL,
+    [ma_don_truc_tiep] [int] NULL,
     [loai_ho_tro] [varchar](12) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
     [gia_tri] [decimal](19, 0) NOT NULL,
     [ma_voucher] [varchar](100) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
@@ -834,7 +829,7 @@ CREATE TABLE [dbo].[BOI_THUONG_SU_CO] (
     CONSTRAINT [CK_BOI_THUONG_SU_CO_loai] CHECK  (([loai_ho_tro]='BOI_THUONG' AND [ma_voucher] IS NULL OR [loai_ho_tro]='VOUCHER' AND ([ma_voucher] IS NULL OR len([ma_voucher])>(0)) AND ([trang_thai]<>'DA_DUYET' OR [ma_voucher] IS NOT NULL))),
     CONSTRAINT [CK_BOI_THUONG_SU_CO_ly_do] CHECK  ((len([ly_do])>(0))),
     CONSTRAINT [CK_BOI_THUONG_SU_CO_nguon] CHECK  (([ma_xu_ly_su_co] IS NOT NULL OR [ma_phan_hoi] IS NOT NULL)),
-    CONSTRAINT [FK_BOI_THUONG_SU_CO_DON] FOREIGN KEY([ma_don]) REFERENCES [dbo].[DON_DAT_PHONG] ([ma_don]),
+    CONSTRAINT [FK_BOI_THUONG_SU_CO_DON] FOREIGN KEY([ma_don_truc_tiep]) REFERENCES [dbo].[DON_DAT_PHONG] ([ma_don]),
     CONSTRAINT [FK_BOI_THUONG_SU_CO_NV_DUYET] FOREIGN KEY([ma_nv_duyet]) REFERENCES [dbo].[NHAN_VIEN] ([ma_nhan_vien]),
     CONSTRAINT [FK_BOI_THUONG_SU_CO_PHAN_HOI] FOREIGN KEY([ma_phan_hoi]) REFERENCES [dbo].[PHAN_HOI] ([ma_phan_hoi]),
     CONSTRAINT [FK_BOI_THUONG_SU_CO_XU_LY] FOREIGN KEY([ma_xu_ly_su_co]) REFERENCES [dbo].[XU_LY_SU_CO] ([ma_xu_ly_su_co])
@@ -1018,12 +1013,7 @@ WHERE ([ma_dong_kho] IS NOT NULL)
 WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF);
 
 
--- TV2 | UX_PHUONG_AN_DOI_PHONG_dinh_danh_co_su_co | Bảo đảm duy nhất cho khóa UX_PHUONG_AN_DOI_PHONG_dinh_danh_co_su_co của bảng PHUONG_AN_DOI_PHONG theo điều kiện bên dưới. [I-UX_PHUONG_AN_DOI_PHONG_dinh_danh_co_su_co]
-CREATE UNIQUE NONCLUSTERED INDEX [UX_PHUONG_AN_DOI_PHONG_dinh_danh_co_su_co] ON [dbo].[PHUONG_AN_DOI_PHONG]
-(
-	[ma_phuong_an] ASC,
-	[co_su_co] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF);
+
 
 
 -- TV2 | IX_VD_PhuongAn_YeuCau | Tra các phương án của một yêu cầu để kiểm khóa nguồn. [I-IX_VD_PhuongAn_YeuCau]
@@ -1095,8 +1085,8 @@ REFERENCES [dbo].[PHUONG_AN_DOI_PHONG] ([ma_phuong_an]);
 
 
 -- TV5 | FK_XU_LY_SU_CO_PHUONG_AN | Kiểm liên kết của bảng XU_LY_SU_CO với khóa đích khai báo bên dưới. [FK-FK_XU_LY_SU_CO_PHUONG_AN]
-ALTER TABLE [dbo].[XU_LY_SU_CO]  WITH CHECK ADD  CONSTRAINT [FK_XU_LY_SU_CO_PHUONG_AN] FOREIGN KEY([ma_phuong_an], [yeu_cau_phuong_an_co_su_co])
-REFERENCES [dbo].[PHUONG_AN_DOI_PHONG] ([ma_phuong_an], [co_su_co]);
+ALTER TABLE [dbo].[XU_LY_SU_CO]  WITH CHECK ADD  CONSTRAINT [FK_XU_LY_SU_CO_PHUONG_AN] FOREIGN KEY([ma_phuong_an])
+REFERENCES [dbo].[PHUONG_AN_DOI_PHONG] ([ma_phuong_an]);
 
     IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys
                    WHERE parent_object_id = OBJECT_ID(N'dbo.XU_LY_SU_CO')
@@ -1106,7 +1096,82 @@ REFERENCES [dbo].[PHUONG_AN_DOI_PHONG] ([ma_phuong_an], [co_su_co]);
                       WHERE object_id = OBJECT_ID(N'dbo.LUOT_GIU_PHONG')
                         AND name = N'UX_LUOT_GIU_PHONG_don_giu' AND is_disabled = 0)
         THROW 52413, N'File 002 chưa hoàn tất khóa ngoại hoặc chỉ mục nền mốc 021.', 1;
-    EXEC sys.sp_addextendedproperty @name=N'VanDap.Schema',@value=N'RC13-split-1';
+EXEC(N'CREATE VIEW dbo.v3_HOA_DON_PHONG AS SELECT b.*,
+(CONVERT([varchar](20),case when [luc_chot] IS NULL then ''NHAP'' else ''DA_CHOT'' end)) AS [trang_thai] FROM dbo.HOA_DON_PHONG AS b;');
+EXEC(N'CREATE VIEW dbo.v3_BOI_THUONG_SU_CO AS
+SELECT b.*, h.ma_don AS don_phan_hoi, COALESCE(p.ma_don_truc_tiep,y.ma_don) AS don_xu_ly,
+ CASE WHEN h.ma_don IS NOT NULL AND h.ma_don<>COALESCE(p.ma_don_truc_tiep,y.ma_don) THEN NULL
+      ELSE COALESCE(h.ma_don,p.ma_don_truc_tiep,y.ma_don,b.ma_don_truc_tiep) END AS ma_don
+FROM dbo.BOI_THUONG_SU_CO b
+LEFT JOIN dbo.PHAN_HOI h ON h.ma_phan_hoi=b.ma_phan_hoi
+LEFT JOIN dbo.XU_LY_SU_CO x ON x.ma_xu_ly_su_co=b.ma_xu_ly_su_co
+LEFT JOIN dbo.PHUONG_AN_DOI_PHONG p ON p.ma_phuong_an=x.ma_phuong_an
+LEFT JOIN dbo.YEU_CAU_THAY_DOI y ON y.ma_yeu_cau_doi=p.ma_yeu_cau_doi;');
+EXEC(N'CREATE VIEW dbo.v3_CHANG_LUU_TRU AS SELECT b.*,
+CONVERT(varchar(20),CASE WHEN gio_ra_thuc_te IS NULL THEN ''DANG_SU_DUNG'' ELSE ''DA_KET_THUC'' END) AS [trang_thai] FROM dbo.CHANG_LUU_TRU AS b;');
+EXEC(N'CREATE VIEW dbo.v3_PHUONG_AN_DOI_PHONG AS SELECT b.*,
+(CONVERT([varchar](12),case when [ma_goi_de_xuat] IS NULL then ''THEO_DEM'' else ''THEO_GOI'' end)) AS [hinh_thuc_tinh_gia],
+(CONVERT([decimal](19,0),case when [ma_goi_de_xuat] IS NULL then datediff(day,[tu_ngay_de_xuat],[den_ngay_de_xuat])*[don_gia_dem_de_xuat] else [gia_goi_de_xuat] end)) AS [tong_gia_de_xuat] FROM dbo.PHUONG_AN_DOI_PHONG AS b;');
+EXEC(N'CREATE VIEW dbo.v3_DON_DAT_PHONG AS SELECT b.*,
+(case when [loai_ky_ap_dung]=''THUONG'' then (48)  end) AS [moc_hoan_du_gio],
+(case when [loai_ky_ap_dung]=''THUONG'' then (24)  end) AS [moc_hoan_mot_phan_gio],
+(CONVERT([decimal](5,2),case [loai_ky_ap_dung] when ''THUONG'' then (100) when ''LE'' then (0)  end)) AS [ty_le_hoan_tu_moc_du],
+(CONVERT([decimal](5,2),case [loai_ky_ap_dung] when ''THUONG'' then (50) when ''LE'' then (0)  end)) AS [ty_le_hoan_tu_moc_mot_phan],
+(CONVERT([decimal](5,2),case when [loai_ky_ap_dung] IS NOT NULL then (0)  end)) AS [ty_le_hoan_duoi_moc],
+(CONVERT([decimal](5,2),case when [loai_ky_ap_dung] IS NOT NULL then (100)  end)) AS [ty_le_hoan_loi_khach_san],
+(CONVERT([decimal](5,2),case when [loai_ky_ap_dung]=''LE'' then (100) when [loai_ky_ap_dung]=''THUONG'' AND [mien_coc_ap_dung]=(1) then (0) when [loai_ky_ap_dung]=''THUONG'' AND [mien_coc_ap_dung]=(0) then (30)  end)) AS [ty_le_coc_ap_dung] FROM dbo.DON_DAT_PHONG AS b;');
+EXEC(N'CREATE VIEW dbo.v3_LUOT_GIU_PHONG AS SELECT b.*,
+(dateadd(minute,(30),[luc_giu])) AS [luc_het_han],
+(CONVERT([varchar](12),case when [ma_goi] IS NULL then ''THEO_DEM'' else ''THEO_GOI'' end)) AS [hinh_thuc_tinh_gia],
+(CONVERT([decimal](19,0),case when [ma_goi] IS NULL then datediff(day,[ngay_den_giu],[ngay_di_giu])*[don_gia_dem_da_bao] else [gia_goi_da_bao] end)) AS [tong_gia_da_bao],
+CASE WHEN ly_do_ket_thuc=''HET_HAN_GIU'' THEN DATEADD(minute,30,luc_giu) ELSE gio_dong_som END AS luc_ket_thuc FROM dbo.LUOT_GIU_PHONG AS b;');
+EXEC(N'CREATE VIEW dbo.v3_PHAN_HOI AS SELECT b.*,
+CONVERT(varchar(20),CASE WHEN luc_ket_thuc IS NOT NULL THEN ''DA_XU_LY'' WHEN luc_tiep_nhan IS NOT NULL THEN ''DANG_XU_LY'' ELSE ''MOI_GUI'' END) AS [trang_thai] FROM dbo.PHAN_HOI AS b;');
+EXEC(N'CREATE VIEW dbo.v3_CHI_TIET_HOA_DON_PHONG AS SELECT b.*,
+(CONVERT([varchar](20),case when [ma_xac_nhan_goi] IS NOT NULL then ''TIEN_GOI'' when [ma_phat_sinh] IS NOT NULL then ''PHI_PHAT_SINH'' else ''TIEN_PHONG_DEM'' end)) AS [loai_dong] FROM dbo.CHI_TIET_HOA_DON_PHONG AS b;');
+EXEC(N'CREATE VIEW dbo.v3_VAN_HANH_PHONG AS SELECT b.*,
+(CONVERT([varchar](12),case when [ma_chang] IS NOT NULL then ''BAN_GIAO'' when [ma_phieu_ban_giao] IS NOT NULL then ''DON'' else ''BT'' end)) AS [loai_phieu],
+(CONVERT([varchar](16),case when [ma_chang] IS NOT NULL then case when [ma_phong_dich] IS NOT NULL then ''CHUYEN_PHONG'' else ''TRA_PHONG'' end  end)) AS [loai_ban_giao] FROM dbo.VAN_HANH_PHONG AS b;');
+EXEC(N'CREATE TRIGGER dbo.tr_3NF_BoiThuong ON dbo.BOI_THUONG_SU_CO AFTER INSERT,UPDATE AS
+IF EXISTS(SELECT 1 FROM inserted i JOIN dbo.v3_BOI_THUONG_SU_CO v WITH(UPDLOCK,HOLDLOCK) ON v.ma_boi_thuong=i.ma_boi_thuong
+ LEFT JOIN dbo.PHAN_HOI h WITH(UPDLOCK,HOLDLOCK) ON h.ma_phan_hoi=i.ma_phan_hoi
+ LEFT JOIN dbo.DON_DAT_PHONG d WITH(UPDLOCK,HOLDLOCK) ON d.ma_don=v.ma_don
+ WHERE h.ma_luot<>d.ma_luot OR v.ma_don IS NULL OR (i.ma_don_truc_tiep IS NOT NULL AND (v.don_phan_hoi IS NOT NULL OR v.don_xu_ly IS NOT NULL)))
+ THROW 54101,N''Căn cứ khác đơn, thiếu đơn hoặc lưu trùng đơn trực tiếp.'',1;');
+EXEC(N'CREATE TRIGGER dbo.tr_3NF_XuLy ON dbo.XU_LY_SU_CO AFTER INSERT,UPDATE AS
+BEGIN
+ IF EXISTS(SELECT 1 FROM inserted i JOIN dbo.PHUONG_AN_DOI_PHONG p WITH(UPDLOCK,HOLDLOCK) ON p.ma_phuong_an=i.ma_phuong_an WHERE p.ma_su_co IS NULL)
+ THROW 54102,N''Phương án xử lý phải có sự cố.'',1;
+ IF EXISTS(SELECT 1 FROM inserted i JOIN deleted d ON i.ma_xu_ly_su_co=d.ma_xu_ly_su_co
+ JOIN dbo.BOI_THUONG_SU_CO b WITH(UPDLOCK,HOLDLOCK) ON b.ma_xu_ly_su_co=i.ma_xu_ly_su_co
+ WHERE EXISTS(SELECT i.ma_phuong_an,i.ma_su_co EXCEPT SELECT d.ma_phuong_an,d.ma_su_co))
+ THROW 54103,N''Giữ nguồn xử lý đã dùng cho bồi thường.'',1;
+END;');
+EXEC(N'CREATE TRIGGER dbo.tr_3NF_PhuongAn ON dbo.PHUONG_AN_DOI_PHONG AFTER UPDATE AS
+IF EXISTS(SELECT 1 FROM inserted i JOIN deleted d ON d.ma_phuong_an=i.ma_phuong_an
+ JOIN dbo.XU_LY_SU_CO x WITH(UPDLOCK,HOLDLOCK) ON x.ma_phuong_an=i.ma_phuong_an
+ WHERE i.ma_su_co IS NULL OR (EXISTS(SELECT i.ma_su_co,i.ma_don_truc_tiep,i.ma_yeu_cau_doi EXCEPT SELECT d.ma_su_co,d.ma_don_truc_tiep,d.ma_yeu_cau_doi) AND EXISTS (SELECT 1 FROM dbo.BOI_THUONG_SU_CO b WITH(UPDLOCK,HOLDLOCK) WHERE b.ma_xu_ly_su_co=x.ma_xu_ly_su_co)))
+ THROW 54104,N''Giữ căn cứ phương án đã dùng để xử lý sự cố.'',1;');
+EXEC(N'CREATE TRIGGER dbo.tr_3NF_PhanHoi ON dbo.PHAN_HOI AFTER UPDATE AS
+IF EXISTS(SELECT 1 FROM inserted i JOIN deleted d ON d.ma_phan_hoi=i.ma_phan_hoi
+ JOIN dbo.BOI_THUONG_SU_CO b WITH(UPDLOCK,HOLDLOCK) ON b.ma_phan_hoi=i.ma_phan_hoi
+ WHERE EXISTS(SELECT i.ma_don,i.ma_luot EXCEPT SELECT d.ma_don,d.ma_luot))
+ THROW 54105,N''Giữ bối cảnh phản hồi đã dùng cho bồi thường.'',1;');
+EXEC(N'CREATE TRIGGER dbo.tr_VD_KhoaDonYeuCau ON dbo.YEU_CAU_THAY_DOI AFTER UPDATE AS
+IF EXISTS(SELECT 1 FROM inserted i JOIN deleted d ON d.ma_yeu_cau_doi=i.ma_yeu_cau_doi
+ JOIN dbo.PHUONG_AN_DOI_PHONG p WITH(UPDLOCK,HOLDLOCK) ON p.ma_yeu_cau_doi=i.ma_yeu_cau_doi
+ WHERE i.ma_don<>d.ma_don)
+ THROW 53804,N''Giữ đơn của yêu cầu đã có phương án.'',1;');
+EXEC(N'CREATE TRIGGER dbo.tr_3NF_DonCuaLuot ON dbo.DON_DAT_PHONG AFTER UPDATE AS
+BEGIN
+ IF NOT UPDATE(ma_luot) RETURN;
+ IF EXISTS(SELECT 1 FROM inserted i JOIN deleted d ON i.ma_don=d.ma_don
+ JOIN dbo.v3_BOI_THUONG_SU_CO v WITH(UPDLOCK,HOLDLOCK) ON v.ma_don=i.ma_don
+ JOIN dbo.PHAN_HOI h WITH(UPDLOCK,HOLDLOCK) ON h.ma_phan_hoi=v.ma_phan_hoi
+ WHERE d.ma_luot<>i.ma_luot AND h.ma_luot<>i.ma_luot)
+ THROW 54106,N''Đơn đích phải thuộc lượt đã ghi trong phản hồi.'',1;
+END;');
+    EXEC sys.sp_addextendedproperty @name=N'VanDap.Schema',@value=N'VD-3NF-2';
     COMMIT TRANSACTION;
 END TRY
 BEGIN CATCH

@@ -1,5 +1,5 @@
-﻿-- 005 | SAO LƯU VÀ PHỤC HỒI SAU KHI XÓA NHẦM
--- Chuẩn bị: DB VanDap_Fixture_SaoLuu đã chạy 001 → 002 mặc định.
+-- 006 | SAO LƯU VÀ PHỤC HỒI SAU KHI XÓA NHẦM
+-- Chuẩn bị: DB VanDap_Fixture_SaoLuu đã chạy 001 → 002 → 003 mặc định.
 -- Trong SSMS: chọn đúng DB trên, F5 nguyên file. Chỉ xóa một khách giả do file tạo.
 -- Phục hồi sang DB mới; không dùng WITH REPLACE, không ghi đè DB nguồn.
 SET NOEXEC OFF;
@@ -17,9 +17,9 @@ SET NUMERIC_ROUNDABORT OFF;
 
 IF DB_NAME() <> N'VanDap_Fixture_SaoLuu' OR @@TRANCOUNT <> 0
     THROW 53800, N'Chọn VanDap_Fixture_SaoLuu trong một tab New Query trước khi chạy.', 1;
-IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'VanDap.002')
+IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'VanDap.003' AND CONVERT(nvarchar(100),value)=N'Hoan tat')
    OR OBJECT_ID(N'dbo.KHACH_HANG',N'U') IS NULL
-    THROW 53801, N'Chưa nạp 001 và 002 cho database sao lưu.', 1;
+    THROW 53801, N'Chưa nạp 001 → 002 → 003 cho database sao lưu.', 1;
 
 DECLARE @DbNguon sysname = DB_NAME();
 DECLARE @Tek varchar(32) = REPLACE(CONVERT(varchar(36), NEWID()), '-', '');

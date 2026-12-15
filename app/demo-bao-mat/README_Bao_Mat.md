@@ -2,7 +2,7 @@
 
 ## 1. Phân quyền trong SSMS
 
-Mở tab **New Query** và chọn `VanDap_Fixture_BaoMat`. Máy đã có DB này; máy khác có thể tạo DB mới cùng tên rồi chạy **001 → 002** với chế độ mặc định. Chạy toàn bộ `database/van-dap/bo-ba/004_Bao_Mat_Phan_Quyen.sql` trong tab riêng.
+Mở tab **New Query** và chọn `VanDap_Fixture_BaoMat`. Máy đã có DB này; máy khác có thể tạo DB mới cùng tên rồi chạy **001 → 002 → 003** với chế độ mặc định. Chạy toàn bộ `database/van-dap/bo-ba/005_Bao_Mat_Phan_Quyen.sql` trong tab riêng.
 
 002 cấp quyền `SELECT` trên đúng view của mỗi vai trò. 004 đóng vai thử:
 
