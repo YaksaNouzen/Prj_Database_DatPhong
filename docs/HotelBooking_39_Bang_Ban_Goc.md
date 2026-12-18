@@ -2,6 +2,186 @@
 
 Mốc `main` `36ef8f5eb014c628ccd3980bb7baf4faabdb72c6`. SQL và đặc tả dưới đây trích nguyên văn từ hai tệp nguồn cùng commit. [DDL gốc](https://github.com/YaksaNouzen/Prj_Database_DatPhong/blob/36ef8f5eb014c628ccd3980bb7baf4faabdb72c6/database/van-dap/bo-ba/001_Luoc_Do_Chung.sql) · [Đặc tả gốc](https://github.com/YaksaNouzen/Prj_Database_DatPhong/blob/36ef8f5eb014c628ccd3980bb7baf4faabdb72c6/docs/requirements.md) · [Chứng minh 3NF gốc](https://github.com/YaksaNouzen/Prj_Database_DatPhong/blob/36ef8f5eb014c628ccd3980bb7baf4faabdb72c6/database/van-dap/bo-ba/Chung_Minh_3NF.md)
 
+## ERD tổng thể
+
+Năm cụm bao quát đủ **39 bảng**. Mũi tên đi từ bảng được tham chiếu đến bảng mang khóa ngoại trên các quan hệ chủ đạo. Bốn bảng tô xanh giúp lần theo luồng từ đơn đến chặng, hóa đơn phòng và hóa đơn tổng. Xem [ERD chi tiết và nguồn nguyên bản](#erd) để tra đủ **94 FK** và bội số từng quan hệ.
+
+```mermaid
+flowchart LR
+    subgraph booking["1 · Đặt và đổi phòng"]
+        direction TB
+        KHACH_HANG["KHACH_HANG"]
+        LUOT_LUU_TRU["LUOT_LUU_TRU"]
+        DON_DAT_PHONG["DON_DAT_PHONG"]
+        LUOT_GIU_PHONG["LUOT_GIU_PHONG"]
+        XAC_NHAN_DON["XAC_NHAN_DON"]
+        YEU_CAU_THAY_DOI["YEU_CAU_THAY_DOI"]
+        PHUONG_AN_DOI_PHONG["PHUONG_AN_DOI_PHONG"]
+        LICH_SU_LIEN_HE["LICH_SU_LIEN_HE"]
+    end
+    subgraph stay["2 · Phòng, lưu trú và sự cố"]
+        direction TB
+        HANG_PHONG["HANG_PHONG"]
+        PHONG["PHONG"]
+        CHANG_LUU_TRU["CHANG_LUU_TRU"]
+        VAN_HANH_PHONG["VAN_HANH_PHONG"]
+        SU_CO_PHONG["SU_CO_PHONG"]
+        XU_LY_SU_CO["XU_LY_SU_CO"]
+        PHAN_HOI["PHAN_HOI"]
+        BOI_THUONG_SU_CO["BOI_THUONG_SU_CO"]
+    end
+    subgraph service["3 · Giá, gói và dịch vụ"]
+        direction TB
+        BANG_GIA_PHONG["BANG_GIA_PHONG"]
+        LICH_NGAY_LE["LICH_NGAY_LE"]
+        GOI_LUU_TRU["GOI_LUU_TRU"]
+        CHI_TIET_GOI["CHI_TIET_GOI"]
+        DICH_VU["DICH_VU"]
+        PHAT_SINH_CHANG["PHAT_SINH_CHANG"]
+        VAT_TU["VAT_TU"]
+        CHUNG_TU_KHO["CHUNG_TU_KHO"]
+        CHI_TIET_CHUNG_TU_KHO["CHI_TIET_CHUNG_TU_KHO"]
+    end
+    subgraph billing["4 · Hóa đơn, cọc và thanh toán"]
+        direction TB
+        HOA_DON_PHONG["HOA_DON_PHONG"]
+        CHI_TIET_HOA_DON_PHONG["CHI_TIET_HOA_DON_PHONG"]
+        HOA_DON_TONG["HOA_DON_TONG"]
+        CHI_TIET_HOA_DON_TONG["CHI_TIET_HOA_DON_TONG"]
+        KHOAN_COC["KHOAN_COC"]
+        XU_LY_COC["XU_LY_COC"]
+        KHOAN_THU["KHOAN_THU"]
+        PHAN_BO_THU["PHAN_BO_THU"]
+        DIEU_CHINH_HOA_DON["DIEU_CHINH_HOA_DON"]
+    end
+    subgraph staff["5 · Nhân sự và kiểm toán"]
+        direction TB
+        BO_PHAN["BO_PHAN"]
+        VAI_TRO["VAI_TRO"]
+        NHAN_VIEN["NHAN_VIEN"]
+        PHAN_CONG_VAI_TRO["PHAN_CONG_VAI_TRO"]
+        NHAT_KY_KIEM_TOAN["NHAT_KY_KIEM_TOAN"]
+    end
+    KHACH_HANG -->|"lượt của khách"| LUOT_LUU_TRU
+    LUOT_LUU_TRU -->|"gồm các đơn"| DON_DAT_PHONG
+    DON_DAT_PHONG -->|"giữ tạm"| LUOT_GIU_PHONG
+    LUOT_GIU_PHONG -->|"nguồn xác nhận đầu"| XAC_NHAN_DON
+    DON_DAT_PHONG -->|"yêu cầu đổi"| YEU_CAU_THAY_DOI
+    YEU_CAU_THAY_DOI -->|"phương án"| PHUONG_AN_DOI_PHONG
+    PHUONG_AN_DOI_PHONG -->|"nguồn xác nhận đổi"| XAC_NHAN_DON
+    DON_DAT_PHONG -->|"liên hệ"| LICH_SU_LIEN_HE
+    HANG_PHONG -->|"gồm các phòng"| PHONG
+    DON_DAT_PHONG -->|"chặng tính tiền"| CHANG_LUU_TRU
+    PHONG -->|"phòng tính tiền"| CHANG_LUU_TRU
+    CHANG_LUU_TRU -->|"bàn giao"| VAN_HANH_PHONG
+    PHONG -->|"sự cố tại phòng"| SU_CO_PHONG
+    SU_CO_PHONG -->|"căn cứ vận hành"| VAN_HANH_PHONG
+    SU_CO_PHONG -->|"căn cứ đổi"| PHUONG_AN_DOI_PHONG
+    SU_CO_PHONG -->|"quyết định xử lý"| XU_LY_SU_CO
+    XU_LY_SU_CO -->|"căn cứ hỗ trợ"| BOI_THUONG_SU_CO
+    DON_DAT_PHONG -->|"phản hồi theo đơn"| PHAN_HOI
+    PHAN_HOI -->|"căn cứ hỗ trợ"| BOI_THUONG_SU_CO
+    HANG_PHONG -->|"giá theo hạng"| BANG_GIA_PHONG
+    HANG_PHONG -->|"gói theo hạng"| GOI_LUU_TRU
+    GOI_LUU_TRU -->|"quyền lợi gói"| CHI_TIET_GOI
+    DICH_VU -->|"dịch vụ trong gói"| CHI_TIET_GOI
+    DICH_VU -->|"dịch vụ sử dụng"| PHAT_SINH_CHANG
+    CHANG_LUU_TRU -->|"sử dụng ở chặng"| PHAT_SINH_CHANG
+    CHUNG_TU_KHO -->|"dòng chứng từ"| CHI_TIET_CHUNG_TU_KHO
+    VAT_TU -->|"vật tư"| CHI_TIET_CHUNG_TU_KHO
+    CHI_TIET_CHUNG_TU_KHO -->|"nguồn vật tư"| PHAT_SINH_CHANG
+    CHANG_LUU_TRU -->|"hóa đơn theo chặng"| HOA_DON_PHONG
+    HOA_DON_PHONG -->|"dòng tiền"| CHI_TIET_HOA_DON_PHONG
+    PHAT_SINH_CHANG -->|"nguồn dòng phí"| CHI_TIET_HOA_DON_PHONG
+    HOA_DON_TONG -->|"gồm hóa đơn phòng"| CHI_TIET_HOA_DON_TONG
+    HOA_DON_PHONG -->|"thuộc một tổng"| CHI_TIET_HOA_DON_TONG
+    LUOT_LUU_TRU -->|"chứng từ của lượt"| HOA_DON_TONG
+    DON_DAT_PHONG -->|"cọc theo đơn"| KHOAN_COC
+    KHOAN_COC -->|"hoàn, cấn hoặc giữ"| XU_LY_COC
+    CHI_TIET_HOA_DON_TONG -->|"đích cấn cọc"| XU_LY_COC
+    LUOT_LUU_TRU -->|"thu theo lượt"| KHOAN_THU
+    KHOAN_THU -->|"phân bổ khoản thu"| PHAN_BO_THU
+    CHI_TIET_HOA_DON_TONG -->|"đích phân bổ"| PHAN_BO_THU
+    HOA_DON_PHONG -->|"điều chỉnh"| DIEU_CHINH_HOA_DON
+    BO_PHAN -->|"phạm vi bộ phận"| PHAN_CONG_VAI_TRO
+    VAI_TRO -->|"quyền được giao"| PHAN_CONG_VAI_TRO
+    NHAN_VIEN -->|"người nhận vai trò"| PHAN_CONG_VAI_TRO
+    NHAN_VIEN -->|"người thực hiện"| NHAT_KY_KIEM_TOAN
+    NHAN_VIEN -->|"xác nhận lịch lễ"| LICH_NGAY_LE
+    classDef focus fill:#E5F0FF,stroke:#315C92,color:#162A45,stroke-width:2px;
+    class DON_DAT_PHONG,CHANG_LUU_TRU,HOA_DON_PHONG,HOA_DON_TONG focus;
+```
+
+## Lược đồ quan hệ tổng
+
+Mỗi dòng trình bày một bảng và toàn bộ cột vật lý theo thứ tự DDL. **PK** là khóa chính, **UQ** là ràng buộc hoặc chỉ mục duy nhất trên toàn bảng, **UQ\*** là chỉ mục duy nhất có điều kiện. **FK** ghi nhóm cột tại bảng hiện tại và nhóm cột đích theo đúng thứ tự. Mỗi cặp ngoặc gom các cột thuộc cùng một khóa. Một nhóm UQ có thể chứa PK để hỗ trợ FK ghép.
+
+Ở các nhánh XOR, CHECK quy định nguồn nào được dùng. Đọc thêm điều kiện nguồn và phụ thuộc hàm tại [chứng minh 3NF tại mốc gốc](https://github.com/YaksaNouzen/Prj_Database_DatPhong/blob/36ef8f5eb014c628ccd3980bb7baf4faabdb72c6/database/van-dap/bo-ba/Chung_Minh_3NF.md). Dùng khối DDL bên dưới để cài SQL Server.
+
+### 1 · Đặt và đổi phòng
+
+| Bảng | Cột vật lý theo DDL | Nhóm khóa |
+|---|---|---|
+| `KHACH_HANG` | `ma_khach`, `ho_ten`, `so_dien_thoai`, `email`, `so_giay_to`, `sql_login`, `trang_thai` | `PK (ma_khach)` · `UQ (so_dien_thoai)` · `UQ* (email) khi ([email] IS NOT NULL)` · `UQ* (so_giay_to) khi ([so_giay_to] IS NOT NULL)` · `UQ* (sql_login) khi ([sql_login] IS NOT NULL)` |
+| `LUOT_LUU_TRU` | `ma_luot`, `ma_khach` | `PK (ma_luot)` · `FK (ma_khach) → KHACH_HANG(ma_khach)` |
+| `DON_DAT_PHONG` | `ma_don`, `ma_luot`, `ma_hang`, `ngay_den`, `ngay_di`, `trang_thai`, `ma_phong_du_kien`, `thoi_diem_dong`, `ly_do_dong`, `ma_nv_dong`, `hinh_thuc_tinh_gia`, `loai_ky_ap_dung`, `mien_coc_ap_dung` | `PK (ma_don)` · `UQ (ma_luot, ma_don)` · `FK (ma_hang) → HANG_PHONG(ma_hang)` · `FK (ma_luot) → LUOT_LUU_TRU(ma_luot)` · `FK (ma_nv_dong) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_phong_du_kien) → PHONG(ma_phong)` |
+| `LUOT_GIU_PHONG` | `ma_giu`, `ma_don`, `ma_phong`, `ngay_den_giu`, `ngay_di_giu`, `ma_le_tan`, `luc_giu`, `ma_goi`, `don_gia_dem_da_bao`, `muc_coc_da_bao`, `luc_khach_dong_y`, `gio_dong_som`, `ly_do_ket_thuc`, `gia_goi_da_bao` | `PK (ma_giu)` · `UQ (ma_don, ma_giu)` · `UQ* (ma_don) khi ([ly_do_ket_thuc]='XAC_NHAN_DAT')` · `FK (ma_don) → DON_DAT_PHONG(ma_don)` · `FK (ma_goi) → GOI_LUU_TRU(ma_goi)` · `FK (ma_le_tan) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_phong) → PHONG(ma_phong)` |
+| `XAC_NHAN_DON` | `ma_xac_nhan`, `ma_don`, `lan_xac_nhan`, `ma_giu`, `ma_phuong_an`, `luc_xac_nhan`, `ma_nv_xac_nhan`, `gio_check_in_thong_bao`, `ma_goi`, `don_gia_dem_chot`, `tong_gia_chot`, `muc_coc_chot` | `PK (ma_xac_nhan)` · `UQ (ma_don, lan_xac_nhan)` · `UQ* (ma_giu) khi ([ma_giu] IS NOT NULL)` · `UQ* (ma_phuong_an) khi ([ma_phuong_an] IS NOT NULL)` · `FK (ma_don) → DON_DAT_PHONG(ma_don)` · `FK (ma_goi) → GOI_LUU_TRU(ma_goi)` · `FK (ma_nv_xac_nhan) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_don, ma_giu) → LUOT_GIU_PHONG(ma_don, ma_giu)` · `FK (ma_phuong_an) → PHUONG_AN_DOI_PHONG(ma_phuong_an)` |
+| `YEU_CAU_THAY_DOI` | `ma_yeu_cau_doi`, `ma_don`, `loai_yeu_cau`, `mo_ta_nhu_cau`, `trang_thai_yc`, `thoi_diem_tao` | `PK (ma_yeu_cau_doi)` · `FK (ma_don) → DON_DAT_PHONG(ma_don)` |
+| `PHUONG_AN_DOI_PHONG` | `ma_phuong_an`, `ma_don_truc_tiep`, `ma_yeu_cau_doi`, `ma_su_co`, `ma_phong_de_xuat`, `tu_ngay_de_xuat`, `den_ngay_de_xuat`, `ma_goi_de_xuat`, `don_gia_dem_de_xuat`, `ma_nv_de_xuat`, `luc_de_xuat`, `ket_qua_phan_hoi`, `luc_phan_hoi`, `ket_qua_ap_dung`, `luc_xu_ly`, `ma_nv_xu_ly`, `ly_do_khong_ap_dung`, `gia_goi_de_xuat` | `PK (ma_phuong_an)` · `FK (ma_don_truc_tiep) → DON_DAT_PHONG(ma_don)` · `FK (ma_goi_de_xuat) → GOI_LUU_TRU(ma_goi)` · `FK (ma_nv_de_xuat) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_nv_xu_ly) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_phong_de_xuat) → PHONG(ma_phong)` · `FK (ma_su_co) → SU_CO_PHONG(ma_su_co)` · `FK (ma_yeu_cau_doi) → YEU_CAU_THAY_DOI(ma_yeu_cau_doi)` |
+| `LICH_SU_LIEN_HE` | `ma_lien_he`, `ma_don`, `ma_le_tan`, `thoi_diem_lien_he`, `kenh_lien_he`, `ket_qua`, `ma_phuong_an`, `gio_hen_den`, `ghi_chu` | `PK (ma_lien_he)` · `FK (ma_don) → DON_DAT_PHONG(ma_don)` · `FK (ma_le_tan) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_phuong_an) → PHUONG_AN_DOI_PHONG(ma_phuong_an)` |
+
+### 2 · Phòng, lưu trú và sự cố
+
+| Bảng | Cột vật lý theo DDL | Nhóm khóa |
+|---|---|---|
+| `HANG_PHONG` | `ma_hang`, `ten_hang`, `mo_ta`, `trang_thai` | `PK (ma_hang)` |
+| `PHONG` | `ma_phong`, `so_phong`, `ma_hang`, `trang_thai_kinh_doanh` | `PK (ma_phong)` · `UQ (so_phong)` · `FK (ma_hang) → HANG_PHONG(ma_hang)` |
+| `CHANG_LUU_TRU` | `ma_chang`, `ma_don`, `ma_phong`, `tu_dem`, `den_dem`, `don_gia_ap_dung`, `gio_vao_thuc_te`, `gio_ra_thuc_te`, `hinh_thuc_bat_dau`, `ma_nv_mo`, `ma_nv_dong` | `PK (ma_chang)` · `UQ* (ma_don) khi (gio_ra_thuc_te IS NULL)` · `FK (ma_don) → DON_DAT_PHONG(ma_don)` · `FK (ma_nv_dong) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_nv_mo) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_phong) → PHONG(ma_phong)` |
+| `VAN_HANH_PHONG` | `ma_phieu_vh`, `ma_phong`, `ma_phong_dich`, `ma_chang`, `ma_chang_dich`, `ma_su_co`, `ma_phieu_ban_giao`, `ma_nv_lap`, `luc_lap`, `lan_ban_giao`, `luc_ban_giao`, `ngay_doi_lich`, `loai_chan`, `tu_ngay`, `den_ngay`, `trang_thai`, `ma_nv_phu_trach`, `ma_nv_hoan_tat`, `luc_hoan_tat`, `ghi_chu` | `PK (ma_phieu_vh)` · `UQ* (ma_chang, lan_ban_giao) khi ([ma_chang] IS NOT NULL)` · `UQ* (ma_phieu_ban_giao) khi ([ma_phieu_ban_giao] IS NOT NULL)` · `FK (ma_phieu_ban_giao) → VAN_HANH_PHONG(ma_phieu_vh)` · `FK (ma_chang) → CHANG_LUU_TRU(ma_chang)` · `FK (ma_chang_dich) → CHANG_LUU_TRU(ma_chang)` · `FK (ma_nv_hoan_tat) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_nv_lap) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_nv_phu_trach) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_phong) → PHONG(ma_phong)` · `FK (ma_phong_dich) → PHONG(ma_phong)` · `FK (ma_su_co) → SU_CO_PHONG(ma_su_co)` |
+| `SU_CO_PHONG` | `ma_su_co`, `ma_phong`, `ma_nv_ghi_nhan`, `thoi_diem_ghi_nhan`, `mo_ta`, `trang_thai` | `PK (ma_su_co)` · `FK (ma_nv_ghi_nhan) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_phong) → PHONG(ma_phong)` |
+| `XU_LY_SU_CO` | `ma_xu_ly_su_co`, `ma_su_co`, `ma_phuong_an`, `ma_nv_quyet_dinh`, `luc_quyet_dinh`, `noi_dung_xu_ly` | `PK (ma_xu_ly_su_co)` · `FK (ma_nv_quyet_dinh) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_su_co) → SU_CO_PHONG(ma_su_co)` · `FK (ma_phuong_an) → PHUONG_AN_DOI_PHONG(ma_phuong_an)` |
+| `PHAN_HOI` | `ma_phan_hoi`, `ma_luot`, `ma_don`, `noi_dung`, `luc_gui`, `ma_nv_xu_ly`, `luc_tiep_nhan`, `ket_qua_xu_ly`, `luc_ket_thuc`, `ma_su_co` | `PK (ma_phan_hoi)` · `FK (ma_don) → DON_DAT_PHONG(ma_don)` · `FK (ma_luot) → LUOT_LUU_TRU(ma_luot)` · `FK (ma_nv_xu_ly) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_su_co) → SU_CO_PHONG(ma_su_co)` |
+| `BOI_THUONG_SU_CO` | `ma_boi_thuong`, `ma_xu_ly_su_co`, `ma_phan_hoi`, `ma_don_truc_tiep`, `loai_ho_tro`, `gia_tri`, `ma_voucher`, `ly_do`, `trang_thai`, `ma_nv_duyet`, `luc_duyet` | `PK (ma_boi_thuong)` · `UQ* (ma_voucher) khi ([ma_voucher] IS NOT NULL)` · `FK (ma_don_truc_tiep) → DON_DAT_PHONG(ma_don)` · `FK (ma_nv_duyet) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_phan_hoi) → PHAN_HOI(ma_phan_hoi)` · `FK (ma_xu_ly_su_co) → XU_LY_SU_CO(ma_xu_ly_su_co)` |
+
+### 3 · Giá, gói và dịch vụ
+
+| Bảng | Cột vật lý theo DDL | Nhóm khóa |
+|---|---|---|
+| `BANG_GIA_PHONG` | `ma_gia`, `ma_hang`, `loai_dem`, `tu_ngay`, `den_ngay`, `don_gia`, `ma_nv_cap_nhat`, `luc_cap_nhat` | `PK (ma_gia)` · `UQ (ma_hang, loai_dem, tu_ngay)` · `FK (ma_hang) → HANG_PHONG(ma_hang)` · `FK (ma_nv_cap_nhat) → NHAN_VIEN(ma_nhan_vien)` |
+| `LICH_NGAY_LE` | `ngay_le`, `ten_dip_le`, `nguon_lich`, `ma_nv_xac_nhan`, `luc_xac_nhan` | `PK (ngay_le)` · `FK (ma_nv_xac_nhan) → NHAN_VIEN(ma_nhan_vien)` |
+| `GOI_LUU_TRU` | `ma_goi`, `ma_hang`, `ten_goi`, `phien_ban`, `so_dem_co_dinh`, `gia_goi`, `trang_thai_mo_ban` | `PK (ma_goi)` · `FK (ma_hang) → HANG_PHONG(ma_hang)` |
+| `CHI_TIET_GOI` | `ma_goi`, `ma_dich_vu`, `so_luong_kem` | `PK (ma_goi, ma_dich_vu)` · `FK (ma_dich_vu) → DICH_VU(ma_dich_vu)` · `FK (ma_goi) → GOI_LUU_TRU(ma_goi)` |
+| `DICH_VU` | `ma_dich_vu`, `ten_dich_vu`, `don_vi_tinh`, `co_tinh_phi`, `gia_hien_hanh`, `trang_thai` | `PK (ma_dich_vu)` |
+| `PHAT_SINH_CHANG` | `ma_phat_sinh`, `ma_chang`, `ma_dich_vu`, `ma_dong_kho`, `so_luong`, `don_gia_ap_dung`, `thuoc_goi`, `tinh_phi`, `thoi_diem_su_dung`, `ma_nv_ghi_nhan`, `trang_thai`, `luc_xac_nhan` | `PK (ma_phat_sinh)` · `UQ* (ma_dong_kho) khi ([ma_dong_kho] IS NOT NULL)` · `FK (ma_chang) → CHANG_LUU_TRU(ma_chang)` · `FK (ma_dich_vu) → DICH_VU(ma_dich_vu)` · `FK (ma_dong_kho) → CHI_TIET_CHUNG_TU_KHO(ma_dong_kho)` · `FK (ma_nv_ghi_nhan) → NHAN_VIEN(ma_nhan_vien)` |
+| `VAT_TU` | `ma_vat_tu`, `ten_vat_tu`, `don_vi_tinh`, `co_tinh_phi`, `gia_ban_hien_hanh`, `so_luong_ton`, `trang_thai` | `PK (ma_vat_tu)` |
+| `CHUNG_TU_KHO` | `ma_chung_tu`, `loai_chung_tu`, `ly_do`, `ma_nv_lap`, `luc_lap`, `trang_thai`, `luc_ghi_so` | `PK (ma_chung_tu)` · `FK (ma_nv_lap) → NHAN_VIEN(ma_nhan_vien)` |
+| `CHI_TIET_CHUNG_TU_KHO` | `ma_dong_kho`, `ma_chung_tu`, `ma_vat_tu`, `so_luong` | `PK (ma_dong_kho)` · `FK (ma_chung_tu) → CHUNG_TU_KHO(ma_chung_tu)` · `FK (ma_vat_tu) → VAT_TU(ma_vat_tu)` |
+
+### 4 · Hóa đơn, cọc và thanh toán
+
+| Bảng | Cột vật lý theo DDL | Nhóm khóa |
+|---|---|---|
+| `HOA_DON_PHONG` | `ma_hoa_don_phong`, `ma_chang`, `luc_lap`, `ma_nv_chot`, `luc_chot` | `PK (ma_hoa_don_phong)` · `UQ (ma_chang)` · `FK (ma_chang) → CHANG_LUU_TRU(ma_chang)` · `FK (ma_nv_chot) → NHAN_VIEN(ma_nhan_vien)` |
+| `CHI_TIET_HOA_DON_PHONG` | `ma_dong_hd`, `ma_hoa_don_phong`, `dien_giai`, `so_luong`, `don_gia`, `ma_phat_sinh`, `ma_xac_nhan_goi` | `PK (ma_dong_hd)` · `UQ* (ma_phat_sinh) khi ([ma_phat_sinh] IS NOT NULL)` · `UQ* (ma_xac_nhan_goi) khi ([ma_xac_nhan_goi] IS NOT NULL)` · `UQ* (ma_hoa_don_phong) khi ([ma_phat_sinh] IS NULL AND [ma_xac_nhan_goi] IS NULL)` · `FK (ma_hoa_don_phong) → HOA_DON_PHONG(ma_hoa_don_phong)` · `FK (ma_phat_sinh) → PHAT_SINH_CHANG(ma_phat_sinh)` · `FK (ma_xac_nhan_goi) → XAC_NHAN_DON(ma_xac_nhan)` |
+| `HOA_DON_TONG` | `ma_hoa_don_tong`, `ma_luot`, `ma_giao_dich_thanh_toan`, `luc_thanh_toan`, `ma_nv_lap` | `PK (ma_hoa_don_tong)` · `UQ (ma_giao_dich_thanh_toan)` · `FK (ma_luot) → LUOT_LUU_TRU(ma_luot)` · `FK (ma_nv_lap) → NHAN_VIEN(ma_nhan_vien)` |
+| `CHI_TIET_HOA_DON_TONG` | `ma_hoa_don_tong`, `ma_hoa_don_phong` | `PK (ma_hoa_don_phong)` · `FK (ma_hoa_don_phong) → HOA_DON_PHONG(ma_hoa_don_phong)` · `FK (ma_hoa_don_tong) → HOA_DON_TONG(ma_hoa_don_tong)` |
+| `KHOAN_COC` | `ma_coc`, `ma_don`, `ma_giao_dich_coc`, `so_tien_nhan`, `phuong_thuc`, `luc_nhan`, `ma_nv_nhan` | `PK (ma_coc)` · `UQ (ma_giao_dich_coc)` · `FK (ma_don) → DON_DAT_PHONG(ma_don)` · `FK (ma_nv_nhan) → NHAN_VIEN(ma_nhan_vien)` |
+| `XU_LY_COC` | `ma_xu_ly_coc`, `ma_coc`, `ma_giao_dich_xu_ly`, `loai_xu_ly`, `so_tien`, `ly_do`, `luc_xu_ly`, `ma_nv_xu_ly`, `ma_xac_nhan`, `ma_hoa_don_phong` | `PK (ma_xu_ly_coc)` · `UQ (ma_giao_dich_xu_ly)` · `FK (ma_hoa_don_phong) → CHI_TIET_HOA_DON_TONG(ma_hoa_don_phong)` · `FK (ma_coc) → KHOAN_COC(ma_coc)` · `FK (ma_nv_xu_ly) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_xac_nhan) → XAC_NHAN_DON(ma_xac_nhan)` |
+| `KHOAN_THU` | `ma_khoan_thu`, `ma_luot`, `ma_giao_dich_thu`, `loai_thu`, `so_tien_thu`, `phuong_thuc`, `luc_thu`, `ma_nv_thu`, `ten_ben_tra` | `PK (ma_khoan_thu)` · `UQ (ma_giao_dich_thu)` · `FK (ma_luot) → LUOT_LUU_TRU(ma_luot)` · `FK (ma_nv_thu) → NHAN_VIEN(ma_nhan_vien)` |
+| `PHAN_BO_THU` | `ma_khoan_thu`, `ma_hoa_don_phong`, `so_tien_phan_bo` | `PK (ma_khoan_thu, ma_hoa_don_phong)` · `FK (ma_hoa_don_phong) → CHI_TIET_HOA_DON_TONG(ma_hoa_don_phong)` · `FK (ma_khoan_thu) → KHOAN_THU(ma_khoan_thu)` |
+| `DIEU_CHINH_HOA_DON` | `ma_dieu_chinh`, `ma_hoa_don_phong`, `so_tien_dieu_chinh`, `ly_do`, `ma_nv_ghi_nhan`, `thoi_diem_ghi_nhan`, `trang_thai`, `ma_nv_duyet`, `thoi_diem_duyet`, `ma_boi_thuong` | `PK (ma_dieu_chinh)` · `FK (ma_boi_thuong) → BOI_THUONG_SU_CO(ma_boi_thuong)` · `FK (ma_hoa_don_phong) → HOA_DON_PHONG(ma_hoa_don_phong)` · `FK (ma_nv_duyet) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_nv_ghi_nhan) → NHAN_VIEN(ma_nhan_vien)` |
+
+### 5 · Nhân sự và kiểm toán
+
+| Bảng | Cột vật lý theo DDL | Nhóm khóa |
+|---|---|---|
+| `BO_PHAN` | `ma_bo_phan`, `ten_bo_phan`, `trang_thai` | `PK (ma_bo_phan)` |
+| `VAI_TRO` | `ma_vai_tro`, `ten_vai_tro`, `mo_ta` | `PK (ma_vai_tro)` |
+| `NHAN_VIEN` | `ma_nhan_vien`, `ho_ten`, `sql_login`, `trang_thai` | `PK (ma_nhan_vien)` · `UQ* (sql_login) khi ([sql_login] IS NOT NULL)` |
+| `PHAN_CONG_VAI_TRO` | `ma_phan_cong`, `ma_nhan_vien`, `ma_vai_tro`, `ma_bo_phan`, `tu_luc`, `den_luc`, `ma_nv_phan_cong` | `PK (ma_phan_cong)` · `FK (ma_bo_phan) → BO_PHAN(ma_bo_phan)` · `FK (ma_nhan_vien) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_nv_phan_cong) → NHAN_VIEN(ma_nhan_vien)` · `FK (ma_vai_tro) → VAI_TRO(ma_vai_tro)` |
+| `NHAT_KY_KIEM_TOAN` | `ma_nhat_ky`, `thoi_diem`, `tai_khoan_thuc_hien`, `ma_nhan_vien`, `ma_khach`, `hanh_dong`, `doi_tuong`, `khoa_ban_ghi`, `truoc_thay_doi`, `sau_thay_doi`, `ma_lien_ket_giao_dich` | `PK (ma_nhat_ky)` · `FK (ma_khach) → KHACH_HANG(ma_khach)` · `FK (ma_nhan_vien) → NHAN_VIEN(ma_nhan_vien)` |
+
 ## ERD
 
 [Ảnh ERD tổng thể nguyên bản](https://github.com/YaksaNouzen/Prj_Database_DatPhong/blob/36ef8f5eb014c628ccd3980bb7baf4faabdb72c6/docs/design/erd-tong-the.png) · [Bản HTML nguyên bản](https://github.com/YaksaNouzen/Prj_Database_DatPhong/blob/36ef8f5eb014c628ccd3980bb7baf4faabdb72c6/docs/design/erd-tong-the.html). Mermaid bên dưới dựng lại theo FK của DDL tại mốc trên. Hình minh họa gốc được lưu làm mốc thiết kế; DDL là căn cứ đối chiếu khóa vật lý.
