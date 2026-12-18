@@ -1,6 +1,6 @@
 # Lược đồ quan hệ TV3 · Vận hành khách sạn
 
-Bản dự thảo cho UC10–13 và các điểm giao về phòng, chặng, sự cố và phí. Căn cứ gồm [đặc tả](../requirements.md), [phân công](../../CONTRIBUTING.md) và [lược đồ TV2](tv2-luoc-do-quan-he.md).
+Bản dự thảo cho UC10–13 và các điểm giao về phòng, chặng, sự cố và phí. Căn cứ gồm [đặc tả](../../requirements.md), [phân công](../../../CONTRIBUTING.md) và [lược đồ TV2](tv2-luoc-do-quan-he.md).
 
 ## Quy ước
 

@@ -1,6 +1,6 @@
 # SQL phần Thu ngân TV4
 
-Phạm vi UC14–16, UC22 và các quy tắc BR13–17, BR22–24, BR28, BR31–33, BR38. Bám [lược đồ TV4](../docs/design/tv4-luoc-do-quan-he.md), [ERD TV4](../docs/design/ERD_TV4_ThuNgan.png) và DDL theo TV mốc 021 trong [`schema/theo-tv/`](schema/theo-tv/). Không đổi bảng, cột hay khóa của DDL.
+Phạm vi UC14–16, UC22 và các quy tắc BR13–17, BR22–24, BR28, BR31–33, BR38. Bám [lược đồ TV4](../docs/design/ban-goc-39-bang/tv4-luoc-do-quan-he.md), [ERD TV4](../docs/design/ban-goc-39-bang/ERD_TV4_ThuNgan.png) và DDL theo TV mốc 021 trong [`schema/theo-tv/`](schema/theo-tv/). Không đổi bảng, cột hay khóa của DDL.
 
 | Hạng mục | Tệp | Nội dung |
 |---|---|---|

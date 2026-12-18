@@ -1,6 +1,6 @@
 # Lược đồ quan hệ TV4 · Thu ngân
 
-Bản dự thảo cho UC14–16, UC22 và các điểm giao về chốt hóa đơn, trả phòng và điều chỉnh. Căn cứ gồm [đặc tả](../requirements.md), [phân công](../../CONTRIBUTING.md), [lược đồ TV2](tv2-luoc-do-quan-he.md) và [lược đồ TV3](tv3-luoc-do-quan-he.md).
+Bản dự thảo cho UC14–16, UC22 và các điểm giao về chốt hóa đơn, trả phòng và điều chỉnh. Căn cứ gồm [đặc tả](../../requirements.md), [phân công](../../../CONTRIBUTING.md), [lược đồ TV2](tv2-luoc-do-quan-he.md) và [lược đồ TV3](tv3-luoc-do-quan-he.md).
 
 Sơ đồ ERD TV4: [PNG](ERD_TV4_ThuNgan.png) · [SVG](ERD_TV4_ThuNgan.svg).
 

@@ -1,6 +1,6 @@
 # Lược đồ quan hệ TV2 · Lễ tân
 
-Bản dự thảo để nhóm đối chiếu với ERD tổng trước khi viết DDL. Phạm vi gồm UC05–09, UC23–25 và điểm giao với UC21. Căn cứ gồm [đặc tả](../requirements.md), [kế hoạch](../plan.md) và [phân công](../../CONTRIBUTING.md).
+Bản dự thảo để nhóm đối chiếu với ERD tổng trước khi viết DDL. Phạm vi gồm UC05–09, UC23–25 và điểm giao với UC21. Căn cứ gồm [đặc tả](../../requirements.md), [kế hoạch](../../plan.md) và [phân công](../../../CONTRIBUTING.md).
 
 ## Quy ước
 

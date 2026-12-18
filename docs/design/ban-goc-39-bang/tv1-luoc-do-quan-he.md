@@ -1,6 +1,6 @@
 # Lược đồ quan hệ TV1 · Khách hàng
 
-Bản rà soát từ lược đồ TV1 do nhóm cung cấp. Phạm vi gồm UC01–04, UC21 và các điểm giao với TV2, TV4, TV5. Căn cứ gồm [đặc tả](../requirements.md), [kế hoạch](../plan.md), [phân công](../../CONTRIBUTING.md) và [lược đồ TV2](tv2-luoc-do-quan-he.md). Nhóm đối chiếu lại tên và lực lượng quan hệ khi ghép ERD tổng.
+Bản rà soát từ lược đồ TV1 do nhóm cung cấp. Phạm vi gồm UC01–04, UC21 và các điểm giao với TV2, TV4, TV5. Căn cứ gồm [đặc tả](../../requirements.md), [kế hoạch](../../plan.md), [phân công](../../../CONTRIBUTING.md) và [lược đồ TV2](tv2-luoc-do-quan-he.md). Nhóm đối chiếu lại tên và lực lượng quan hệ khi ghép ERD tổng.
 
 ## Quy ước
 

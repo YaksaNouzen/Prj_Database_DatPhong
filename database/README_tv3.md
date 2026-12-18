@@ -5,7 +5,7 @@ Các tệp SQL và báo cáo giữ nguyên từ commit [51c13e1](https://github.
 - [Truy vấn nghiệp vụ](queries/QTV3_20_TruyVanNghiepVu.sql) và [view](views/VTV3_03_Views.sql).
 - [Thủ tục và hàm](programmability/SP_FN_TV3_03_Procedures_02_Functions.sql), [trigger](programmability/TRG_TV3_02_Triggers.sql).
 - [Chỉ mục](performance/INDEX_TV3_05_Indexes.sql), [benchmark](performance/BENCHMARK_TV3_Index_Performance.sql) và [hướng dẫn đo](../docs/TV3_INDEX_PERFORMANCE.md).
-- [Báo cáo kỹ thuật](../docs/tv3/BAO_CAO_HOAN_THIEN_TV3.md) và [ERD tham khảo](../docs/design/ERD_NhanVien_TV3.png).
+- [Báo cáo kỹ thuật](../docs/tv3/BAO_CAO_HOAN_THIEN_TV3.md) và [ERD tham khảo](../docs/design/ban-goc-39-bang/ERD_NhanVien_TV3.png).
 
 ## Trạng thái
 

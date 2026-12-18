@@ -1,6 +1,6 @@
 # Lược đồ quan hệ TV5 · Quản lý
 
-Bản dự thảo cho UC17–20, UC26–27, UC29 và các điểm giao về danh mục, quyền, báo cáo và kiểm toán. Căn cứ gồm [đặc tả](../requirements.md), [phân công](../../CONTRIBUTING.md), [lược đồ TV2](tv2-luoc-do-quan-he.md), [lược đồ TV3](tv3-luoc-do-quan-he.md) và [lược đồ TV4](tv4-luoc-do-quan-he.md).
+Bản dự thảo cho UC17–20, UC26–27, UC29 và các điểm giao về danh mục, quyền, báo cáo và kiểm toán. Căn cứ gồm [đặc tả](../../requirements.md), [phân công](../../../CONTRIBUTING.md), [lược đồ TV2](tv2-luoc-do-quan-he.md), [lược đồ TV3](tv3-luoc-do-quan-he.md) và [lược đồ TV4](tv4-luoc-do-quan-he.md).
 
 ## Quy ước
 

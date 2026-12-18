@@ -2,7 +2,7 @@
 
 ## Pham vi va nguon chuan
 
-Schema chuan duoc doc read-only tu `origin/main:database/schema/001_schema.sql` (schema hop nhat). `docs/design/tu-dien-du-lieu.md` la tu dien; `docs/design/tv3-luoc-do-quan-he.md` mo ta them quy tac TV3. Schema bundle duoc ghi ro la migration cho database trong trang thai rong, khong phai script nang cap database dang chay. Khong thuc thi SQL trong qua trinh nay.
+Schema chuan duoc doc read-only tu `origin/main:database/schema/001_schema.sql` (schema hop nhat). `docs/design/ban-goc-39-bang/tu-dien-du-lieu.md` la tu dien; `docs/design/ban-goc-39-bang/tv3-luoc-do-quan-he.md` mo ta them quy tac TV3. Schema bundle duoc ghi ro la migration cho database trong trang thai rong, khong phai script nang cap database dang chay. Khong thuc thi SQL trong qua trinh nay.
 
 ## Repository va Git
 
