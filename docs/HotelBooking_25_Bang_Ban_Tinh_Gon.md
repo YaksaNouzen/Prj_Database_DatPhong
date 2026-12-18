@@ -856,8 +856,7 @@ BEGIN
         OUTER APPLY(SELECT SUM(CONVERT(decimal(38,0),k.so_tien_nhan)) AS tien
                     FROM dbo.v_CocThuocTong k WITH(UPDLOCK,HOLDLOCK) WHERE k.ma_tong_da_dung=i.ma_hoa_don_tong) p
         WHERE i.ma_qt_coc IS NOT NULL AND d.ma_qt_coc IS NULL
-          AND (p.tien IS NULL OR i.tien_hoan_coc>p.tien OR i.phi_tra_som_le>p.tien
-               OR (i.tien_hoan_coc>0 AND i.phi_tra_som_le>0))
+          AND (p.tien IS NULL OR i.phi_tra_som_le>p.tien-i.tien_hoan_coc)
     ) THROW 56721,N''Kết quả cọc phải khớp nguồn cọc đã ghi trên tổng.'',1;
 END;');
 
@@ -913,7 +912,7 @@ END;');
 | UC22 | Thu ngân | Ghi cọc theo đơn. Quyết toán một lần ở tổng CHUNG/RIÊNG phù hợp hoặc xử lý cọc gốc khi khách hủy/no-show. |
 | UC23 | Lễ tân | Lễ tân nhận khách đến muộn trực tiếp theo BR26. Từ đúng 02:00 hôm sau, xử lý đơn chưa nhận theo no-show, giải phóng lịch và xử lý cọc. |
 | UC24 | Lễ tân | Lễ tân ghi một đích khách đã chọn sau khi tư vấn, lưu phản hồi và kết quả. Kiểm lại tình trạng phòng trước khi áp dụng. Khách có thể thử phương án khác bằng lần mới. |
-| UC25 | Lễ tân/Thu ngân | Gia hạn hoặc trả sớm theo đúng chặng. Kỳ thường hoàn dư; kỳ lễ ghi phần dư thành phí trả sớm rồi cấn. Gói giữ giá đã chốt. Ca CHUNG lẫn chính sách có dư chờ quy tắc. |
+| UC25 | Lễ tân/Thu ngân | Gia hạn hoặc trả sớm theo dòng chứng từ. Khi quyết toán, ưu tiên cấn nhóm cọc của đơn thực sự trả sớm kỳ lễ, ghi phần dư nhóm đó thành phí và chỉ hoàn dư của nhóm đủ điều kiện theo BR31. Gói giữ giá đã chốt. |
 | UC26 | Quản lý | Quản lý ghi tối đa một quyết định chính thức trên mỗi sự cố. Một quyết định chung có thể ảnh hưởng nhiều đơn. Mỗi lần đổi và mỗi hỗ trợ được ghi riêng, có căn cứ và người duyệt. |
 | UC27 | Quản lý | Duyệt điều chỉnh có căn cứ trên chặng đã lập hóa đơn. Bảo toàn số chứng từ và thông tin đã chốt. |
 | UC28 | Khách hàng | Gửi phản hồi sau trả phòng theo lượt hoặc đơn liên quan |
@@ -945,7 +944,7 @@ END;');
 | BR20 | Truy vấn tìm phòng tính từ lịch đặt, lượt giữ chưa hết hạn và lịch bảo trì trong SQL Server. Sau khi ghi và commit thay đổi ảnh hưởng lịch hoặc khi một lượt giữ hết hạn, lần tìm phòng tiếp theo phản ánh trạng thái mới. | TV1–2–5 |
 | BR21 | Lễ tân xác nhận ngay khi có xác nhận của khách và đạt mức cọc đã báo theo chính sách. Đơn miễn cọc chỉ cần xác nhận của khách và kiểm tra lại lịch. Lưu ngày giờ nhận phòng được thông báo. | TV1–2–4 |
 | BR22 | Giữ tỷ lệ hiện hành của bản trước: kỳ thường 30% khi không miễn. Với kỳ lễ, dùng mức cọc đã được duyệt khi giữ. Cơ sở có gồm phụ thu lễ và đề xuất 500.000 ₫/20% còn chờ xác nhận. | TV2–4–5 |
-| BR23 | Mỗi cọc gốc quyết toán một lần. CHUNG ghi cấn và hoàn gộp trên tổng, dùng một người nhận đã thống nhất, không chia số tiền theo từng cọc/đơn. RIÊNG chỉ dùng nguồn của đúng đơn. Hủy và no-show đối soát cọc gốc. Cấn không tạo khoản thu mới. | TV4–5 |
+| BR23 | Mỗi cọc gốc quyết toán một lần. CHUNG ghi cấn, phí nếu có và hoàn gộp trên tổng, dùng một người nhận đã thống nhất, không chia số tiền theo từng cọc/đơn. RIENG chỉ dùng nguồn của đúng đơn. Xác định thứ tự cấn và hoàn theo BR31. Hủy và no-show đối soát cọc gốc theo luồng riêng. Cấn không tạo khoản thu mới. | TV4-5 |
 | BR24 | Ngày thường, hoàn đủ cọc nếu hủy trước ít nhất 48 giờ, hoàn nửa nếu còn từ 24 đến dưới 48 giờ và giữ toàn bộ nếu còn dưới 24 giờ. Yêu cầu đổi lịch phải trước check-in ít nhất 24 giờ và khách xác nhận lại. | TV1–2–4 |
 | BR25 | Ngày lễ, khách chỉ được hỗ trợ đổi phòng theo nhu cầu nếu còn phòng phù hợp và khách xác nhận lại. Nếu khách chủ động hủy hoặc quyết định không đến, giữ toàn bộ cọc. Trường hợp lỗi khách sạn áp dụng BR29. | TV1–2–4 |
 | BR26 | Dùng giờ Việt Nam theo ngày đến. Nhận trực tiếp trước 18:00 không có phí đến muộn. Nếu thực sự nhận từ 18:00 đến trước 02:00 hôm sau, ghi đúng một phát sinh phí của lần nhận đầu, dùng mã nghiệp vụ NHAN_PHONG_MUON và giá dịch vụ đã cấu hình tại lúc phát sinh. Từ đúng 02:00 đơn chưa nhận chuyển no-show, giải phóng lịch, xử lý cọc theo chính sách và không ghi phí muộn. Mức phí chưa được chốt; cấu hình trước khi bật. | TV2–4 |
@@ -953,7 +952,7 @@ END;');
 | BR28 | Cọc đến khi lượt giữ đã hết hạn không làm sống lại lượt giữ. Kiểm tra lại và tạo giữ mới hợp lệ nếu có phòng. Nếu phòng cũ đã hết, lưu đúng một đích khách chọn cho mỗi lần đề xuất hoặc ghi hoàn khoản đã nhận. Mỗi giao dịch hoàn cần căn cứ và tham chiếu khoản cọc gốc. | TV2–4 |
 | BR29 | Khi khách sạn không giao được phòng hoặc khách báo sự cố cần chuyển khi đang ở, ưu tiên phòng cùng hạng, khách xác nhận đúng đích. Khi hết phòng cùng hạng, có thể nâng hạng nếu khách đồng ý, giữ giá đêm đã chốt hoặc giá gói. Thứ tự Standard < Deluxe < Luxury, độc lập với giá theo ngày. Nếu khách sạn không giao được phòng đã đặt và không có phương án được chấp nhận, hoàn toàn bộ cọc theo căn cứ sự cố và kết quả xử lý. Quản lý duyệt hỗ trợ theo từng hồ sơ; dịch vụ tặng được ghi không tính phí. | TV2–4–5 |
 | BR30 | Đơn theo đêm có thể gia hạn sau khi kiểm tra khả dụng. Kỳ gia hạn phải bắt đầu đúng ngày kết thúc chặng hiện tại. Nếu bắt đầu sau ngày đó, xử lý như kỳ ở mới với lượt và đơn riêng. Kỳ gia hạn có chặng tính tiền và hóa đơn riêng, kể cả khi tiếp tục ở cùng phòng. Khách đang ở theo gói muốn ở thêm, dù chọn giá theo đêm hay mua tiếp gói, đặt lượt lưu trú mới với đơn và xác nhận riêng. Giữ nguyên kỳ đã đặt nếu gia hạn hoặc đặt mới không thành công. | TV1–4 |
-| BR31 | Trả sớm kỳ thường hoàn số dư sau cấn. Kỳ lễ ghi đúng phần dư trước phí thành phí trả sớm rồi cấn, không hoàn phần đó. Phí tách phụ thu đêm lễ và phí đến muộn. Giá gói đã chốt giữ nguyên. CHUNG lẫn cọc thường/cọc lễ khi có dư và trả sớm kỳ lễ còn chờ quyết định. | TV2–4 |
+| BR31 | Dựa vào loại kỳ đã chốt của đơn, không tra lại lịch lễ khi quyết toán. Dùng cọc của các đơn thực sự trả sớm kỳ lễ trước để cấn số phải thu trước phí; ghi phần dư của riêng nhóm này thành phí trả sớm một lần trước khi chốt cấn. Dùng phần cọc đủ điều kiện hoàn để cấn công nợ còn lại rồi hoàn dư của phần đó. Đơn kỳ lễ trả đúng hạn vẫn thuộc nhóm đủ điều kiện hoàn khi quyết toán. Hủy và no-show theo luồng riêng. Với hai nhóm cọc 1 triệu đồng và công nợ 1,5 triệu đồng, CHUNG cấn 1,5 triệu đồng, hoàn 500.000 đồng, phí bằng 0. Phí trả sớm tách khỏi phụ thu đêm lễ và phí đến muộn. Gói giữ giá đã chốt. | TV2-4 |
 | BR32 | Bàn giao và giao dọn trong một giao dịch. CHUNG có thể bàn giao từng đơn trước quyết toán tổng; RIÊNG làm đủ đối soát và thu/hoàn trước hoặc trong giao dịch bàn giao. | TV2–3–4 |
 | BR33 | Điều chỉnh có lý do và duyệt theo quyền, dẫn về chặng đã lập hóa đơn. Hóa đơn gốc và số chứng từ đã chốt được giữ. | TV3–4–5 |
 | BR34 | Một lượt có thể nhóm nhiều đơn cùng khách với các kỳ chồng hoặc nối tiếp trong cùng đợt lưu trú. Mỗi đơn giữ lịch, cọc, trạng thái và các chặng riêng. Khi một đơn bị hủy hoặc no-show, các đơn khác tiếp tục theo lịch riêng. | TV1–2–4 |
@@ -1003,7 +1002,7 @@ Bảng dưới tách khóa ứng viên toàn bảng khỏi UNIQUE có điều ki
 
 Các FK thân chặng, đơn, lượt, tổng và khoản thu gốc được giữ ở các quan hệ thực. Hai FK đích trùng đã bỏ; SQL Server không hỗ trợ FK tới view dẫn xuất. Trigger tại cả đầu nguồn và hướng ghi dấu kiểm tồn tại và dùng khóa trong giao dịch để bảo vệ phụ thuộc này. Sau khi gắn, không xóa/đổi nguồn tổng, không chuyển lượt của đơn đã có chứng từ và không tháo dấu chặng/cọc. Tổng nháp trống có thể xóa. Các mã chứng từ ngoài, cấn gộp, chế độ CHUNG/RIÊNG và khoản gốc của lần hoàn vẫn bảo toàn. Khi chuyển dữ liệu cũ cần đối chiếu từng mã tổng cũ với đích suy trước khi bỏ cột; lịch sử lệch nguồn phải được xử lý riêng.
 
-Chưa duyệt toàn bộ FD chỉ có trong đặc tả ngoài DDL, đặc biệt quy tắc duy nhất số lần xác nhận theo đơn và các snapshot bằng nhau ở nhánh xác nhận đầu. Ca CHUNG lẫn cọc thường/lễ khi trả sớm có dư, cơ sở cọc lễ và thay đổi tỷ lệ vẫn chờ quyết định. Không dùng kết quả kiểm 3NF để tự suy các chính sách đó.
+Chưa duyệt toàn bộ FD chỉ có trong đặc tả ngoài DDL, đặc biệt quy tắc duy nhất số lần xác nhận theo đơn và các snapshot bằng nhau ở nhánh xác nhận đầu. Cơ sở cọc lễ và thay đổi tỷ lệ vẫn chờ quyết định. Không dùng kết quả kiểm 3NF để tự suy các chính sách đó.
 
 ## Đối chiếu với các phiên trước
 
