@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ERD Tổng Thể Hệ Thống Đặt Phòng Khách Sạn (25 bảng · 75 FK · TV1–TV5)</title>
+  <title>ERD Tổng Thể Hệ Thống Đặt Phòng Khách Sạn (25 bảng · 73 FK · TV1–TV5)</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -170,7 +170,7 @@
   <header class="topbar">
     <div>
       <h1 class="brand-title">ERD TỔNG THỂ — KHÁCH HÀNG → LƯỢT → ĐƠN → CHẶNG → HÓA ĐƠN → THANH TOÁN</h1>
-      <div class="brand-sub">25 bảng vật lý · 250 cột · 75 FK · Chọn bảng để xem bội số và khóa ngoại</div>
+      <div class="brand-sub">25 bảng vật lý · 250 cột · 73 FK · Chọn bảng để xem bội số và khóa ngoại</div>
     </div>
     <div class="flow-tabs" id="flow-tabs" role="tablist">
       <button type="button" class="tab-btn active" data-flow="all">Toàn bộ ERD</button>
@@ -209,7 +209,7 @@
         <div class="step-pills" id="fb-steps"></div>
         <div class="step-detail" id="fb-step-detail"></div>
       </div>
-      <svg id="erd-svg" width="100%" height="100%" role="img" aria-label="Sơ đồ ERD tổng thể 25 bảng · 75 FK">
+      <svg id="erd-svg" width="100%" height="100%" role="img" aria-label="Sơ đồ ERD tổng thể 25 bảng · 73 FK">
         <g id="viewport">
           <g id="lanes-layer"></g>
           <g id="edges-layer"></g>
@@ -952,8 +952,8 @@ const NODES = [
         "ma_nv_nhan · int"
       ],
       [
-        "FK",
-        "ma_tong_da_dung · int ?"
+        "",
+        "da_dung_vao_tong · bit"
       ],
       [
         "UK",
@@ -1044,8 +1044,8 @@ const NODES = [
         "luc_chot · datetime2(0) ?"
       ],
       [
-        "FK",
-        "ma_hoa_don_tong · int ?"
+        "",
+        "luc_gan_tong · datetime2(0) ?"
       ],
       [
         "UK",
@@ -1521,7 +1521,7 @@ const NODES = [
       ],
       [
         "",
-        "phuong_thuc · varchar(24)"
+        "phuong_thuc · varchar(24) ?"
       ],
       [
         "",
@@ -1942,20 +1942,6 @@ const EDGES = [
     "label": "ma_nv_chot",
     "columns": "ma_nv_chot → ma_nhan_vien",
     "isSpine": false,
-    "isSelf": false,
-    "flows": [
-      "all"
-    ]
-  },
-  {
-    "id": "FK_HDP_HDT",
-    "from": "HOA_DON_TONG",
-    "to": "CHANG_LUU_TRU",
-    "sc": "0,1",
-    "dc": "0,N",
-    "label": "ma_hoa_don_tong",
-    "columns": "ma_hoa_don_tong → ma_hoa_don_tong",
-    "isSpine": true,
     "isSelf": false,
     "flows": [
       "all"
@@ -2671,20 +2657,6 @@ const EDGES = [
     ]
   },
   {
-    "id": "FK_COC_TONG_DA_DUNG",
-    "from": "HOA_DON_TONG",
-    "to": "KHOAN_COC",
-    "sc": "0,1",
-    "dc": "0,N",
-    "label": "ma_tong_da_dung",
-    "columns": "ma_tong_da_dung → ma_hoa_don_tong",
-    "isSpine": false,
-    "isSelf": false,
-    "flows": [
-      "all"
-    ]
-  },
-  {
     "id": "FK_COC_NV_DONG_DON",
     "from": "NHAN_VIEN",
     "to": "KHOAN_COC",
@@ -2712,6 +2684,8 @@ const EDGES = [
       "all"
     ]
   }
+  ,{"id":"DOC_SUY_TONG_TU_CHANG","from":"HOA_DON_TONG","to":"CHANG_LUU_TRU","sc":"0,1","dc":"0,N","label":"suy khi đã gắn","columns":"Đơn RIÊNG hoặc lượt CHUNG qua v_TongTheoDon","isSpine":true,"isSelf":false,"isView":true,"flows":["all","main"]}
+  ,{"id":"DOC_SUY_TONG_TU_COC","from":"HOA_DON_TONG","to":"KHOAN_COC","sc":"0,1","dc":"0,N","label":"suy khi đã dùng","columns":"Đơn RIÊNG hoặc lượt CHUNG qua v_TongTheoDon","isSpine":true,"isSelf":false,"isView":true,"flows":["all","main"]}
 ];
 
 const FLOWS = {

@@ -1,6 +1,6 @@
 # HotelBooking · Bản thiết kế 25 bảng
 
-Thiết kế 25 bảng, 250 cột vật lý, 75 FK.
+Thiết kế 25 bảng, 250 cột vật lý, 73 FK.
 
 ## ERD tổng thể và lược đồ tổng
 
@@ -137,14 +137,14 @@ CREATE TABLE dbo.KHOAN_THU (
     [ma_giao_dich_thu] varchar(100) NOT NULL,
     [loai_thu] varchar(24) NOT NULL,
     [so_tien_thu] decimal(19,0) NOT NULL,
-    [phuong_thuc] varchar(24) NOT NULL,
+    [phuong_thuc] varchar(24) NULL,
     [luc_thu] datetime2(0) NOT NULL,
     [ma_nv_thu] int NOT NULL,
     [ten_ben_tra] nvarchar(150) NULL,
     CONSTRAINT PK_KHOAN_THU PRIMARY KEY (ma_khoan_thu),
     CONSTRAINT UQ_KHOAN_THU_giao_dich UNIQUE (ma_giao_dich_thu),
-    CONSTRAINT CK_THU_nguon CHECK ((loai_thu IN ('TRA_TRUOC','THU_KHI_THANH_TOAN') AND ma_hoa_don_tong IS NOT NULL AND ma_thu_goc IS NULL) OR
-        (loai_thu='HOAN_THU_TRUOC' AND ma_hoa_don_tong IS NULL AND ma_thu_goc IS NOT NULL AND ma_thu_goc<>ma_khoan_thu AND ten_ben_tra IS NULL)),
+    CONSTRAINT CK_THU_nguon CHECK ((loai_thu IN ('TRA_TRUOC','THU_KHI_THANH_TOAN') AND ma_hoa_don_tong IS NOT NULL AND ma_thu_goc IS NULL AND phuong_thuc IS NOT NULL) OR
+        (loai_thu='HOAN_THU_TRUOC' AND ma_hoa_don_tong IS NULL AND ma_thu_goc IS NOT NULL AND ma_thu_goc<>ma_khoan_thu AND ten_ben_tra IS NULL AND phuong_thuc IS NULL)),
     CONSTRAINT CK_THU_gia_tri CHECK (so_tien_thu>0 AND LEN(ma_giao_dich_thu)>0 AND phuong_thuc IN ('TIEN_MAT','CHUYEN_KHOAN','THE'))
 );
 
@@ -224,10 +224,11 @@ CREATE TABLE dbo.CHANG_LUU_TRU (
     luc_lap_hd datetime2(0) NULL,
     ma_nv_chot int NULL,
     luc_chot datetime2(0) NULL,
-    ma_hoa_don_tong int NULL,
+    luc_gan_tong datetime2(0) NULL,
     ma_chung_tu_phong nvarchar(100) NULL,
     CONSTRAINT CK_CHANG_HD_ton_tai CHECK (luc_lap_hd IS NOT NULL OR
-        (ma_nv_chot IS NULL AND luc_chot IS NULL AND ma_hoa_don_tong IS NULL AND ma_chung_tu_phong IS NULL)),
+        (ma_nv_chot IS NULL AND luc_chot IS NULL AND luc_gan_tong IS NULL AND ma_chung_tu_phong IS NULL)),
+    CONSTRAINT CK_CHANG_gan_tong CHECK (luc_gan_tong IS NULL OR (luc_lap_hd IS NOT NULL AND luc_gan_tong>=luc_lap_hd)),
     CONSTRAINT CK_CHANG_HD_chot CHECK ((luc_chot IS NULL AND ma_nv_chot IS NULL) OR
         (luc_chot IS NOT NULL AND ma_nv_chot IS NOT NULL AND luc_chot>=luc_lap_hd)),
     CONSTRAINT CK_CHANG_HD_so_chung_tu CHECK (ma_chung_tu_phong IS NULL OR LEN(TRIM(ma_chung_tu_phong))>0),
@@ -246,7 +247,7 @@ CREATE TABLE dbo.KHOAN_COC (
     [phuong_thuc] [varchar](24) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
     [luc_nhan] [datetime2](0) NOT NULL,
     [ma_nv_nhan] [int] NOT NULL,
-    ma_tong_da_dung int NULL,
+    da_dung_vao_tong bit NOT NULL CONSTRAINT DF_COC_DA_DUNG DEFAULT(0),
     ma_qt_dong_don varchar(100) NULL,
     luc_qt_dong_don datetime2(0) NULL,
     ma_nv_qt_dong_don int NULL,
@@ -255,7 +256,7 @@ CREATE TABLE dbo.KHOAN_COC (
     CONSTRAINT CK_COC_mot_lan CHECK (
         (ma_qt_dong_don IS NULL AND luc_qt_dong_don IS NULL AND ma_nv_qt_dong_don IS NULL
          AND tien_hoan_dong_don IS NULL AND ma_chung_tu_hoan_dong_don IS NULL)
-        OR (ma_tong_da_dung IS NULL AND ma_qt_dong_don IS NOT NULL AND LEN(TRIM(ma_qt_dong_don))>0
+        OR (da_dung_vao_tong=0 AND ma_qt_dong_don IS NOT NULL AND LEN(TRIM(ma_qt_dong_don))>0
             AND luc_qt_dong_don IS NOT NULL AND ma_nv_qt_dong_don IS NOT NULL AND tien_hoan_dong_don IS NOT NULL
             AND tien_hoan_dong_don BETWEEN 0 AND so_tien_nhan
             AND ((tien_hoan_dong_don=0 AND ma_chung_tu_hoan_dong_don IS NULL)
@@ -508,7 +509,6 @@ ALTER TABLE dbo.CHANG_LUU_TRU WITH CHECK ADD CONSTRAINT [FK_CHANG_LUU_TRU_NV_DON
 ALTER TABLE dbo.CHANG_LUU_TRU WITH CHECK ADD CONSTRAINT [FK_CHANG_LUU_TRU_NV_MO] FOREIGN KEY ([ma_nv_mo]) REFERENCES dbo.NHAN_VIEN ([ma_nhan_vien]);
 ALTER TABLE dbo.CHANG_LUU_TRU WITH CHECK ADD CONSTRAINT [FK_CHANG_LUU_TRU_PHONG] FOREIGN KEY ([ma_phong]) REFERENCES dbo.PHONG ([ma_phong]);
 ALTER TABLE dbo.CHANG_LUU_TRU WITH CHECK ADD CONSTRAINT [FK_HOA_DON_PHONG_NV_CHOT] FOREIGN KEY ([ma_nv_chot]) REFERENCES dbo.NHAN_VIEN ([ma_nhan_vien]);
-ALTER TABLE dbo.CHANG_LUU_TRU WITH CHECK ADD CONSTRAINT [FK_HDP_HDT] FOREIGN KEY (ma_hoa_don_tong) REFERENCES dbo.HOA_DON_TONG (ma_hoa_don_tong);
 ALTER TABLE dbo.KHOAN_COC WITH CHECK ADD CONSTRAINT [FK_KHOAN_COC_DON] FOREIGN KEY ([ma_don]) REFERENCES dbo.DON_DAT_PHONG ([ma_don]);
 ALTER TABLE dbo.KHOAN_COC WITH CHECK ADD CONSTRAINT [FK_KHOAN_COC_NV_NHAN] FOREIGN KEY ([ma_nv_nhan]) REFERENCES dbo.NHAN_VIEN ([ma_nhan_vien]);
 ALTER TABLE dbo.LUOT_GIU_PHONG WITH CHECK ADD CONSTRAINT [FK_LUOT_GIU_PHONG_DON_DAT_PHONG] FOREIGN KEY ([ma_don]) REFERENCES dbo.DON_DAT_PHONG ([ma_don]);
@@ -667,18 +667,17 @@ CREATE UNIQUE INDEX UX_DICH_VU_NGHIEP_VU ON dbo.DICH_VU(ma_nghiep_vu) WHERE ma_n
 ALTER TABLE dbo.PHAT_SINH_CHANG WITH CHECK ADD CONSTRAINT FK_PSC_XN_PHU_THU FOREIGN KEY(ma_xac_nhan_phu_thu) REFERENCES dbo.XAC_NHAN_DON(ma_xac_nhan);
 CREATE UNIQUE INDEX UX_PSC_XN_PHU_THU ON dbo.PHAT_SINH_CHANG(ma_xac_nhan_phu_thu) WHERE ma_xac_nhan_phu_thu IS NOT NULL;
 CREATE UNIQUE INDEX UX_CHANG_so_chung_tu_phong ON dbo.CHANG_LUU_TRU(ma_chung_tu_phong) WHERE ma_chung_tu_phong IS NOT NULL;
-CREATE INDEX IX_CHANG_hoa_don_tong ON dbo.CHANG_LUU_TRU(ma_hoa_don_tong) INCLUDE(ma_don,luc_lap_hd,luc_chot) WHERE ma_hoa_don_tong IS NOT NULL;
+CREATE INDEX IX_CHANG_da_gan ON dbo.CHANG_LUU_TRU(ma_don,luc_gan_tong) INCLUDE(luc_chot) WHERE luc_gan_tong IS NOT NULL;
 CREATE INDEX IX_CTHD_chang ON dbo.CHI_TIET_HOA_DON_PHONG(ma_chang);
 CREATE INDEX IX_DCHD_chang ON dbo.DIEU_CHINH_HOA_DON(ma_chang);
 
-ALTER TABLE dbo.KHOAN_COC WITH CHECK ADD CONSTRAINT FK_COC_TONG_DA_DUNG FOREIGN KEY(ma_tong_da_dung) REFERENCES dbo.HOA_DON_TONG(ma_hoa_don_tong);
 ALTER TABLE dbo.KHOAN_COC WITH CHECK ADD CONSTRAINT FK_COC_NV_DONG_DON FOREIGN KEY(ma_nv_qt_dong_don) REFERENCES dbo.NHAN_VIEN(ma_nhan_vien);
 ALTER TABLE dbo.HOA_DON_TONG WITH CHECK ADD CONSTRAINT FK_HDT_NV_QT_COC FOREIGN KEY(ma_nv_qt_coc) REFERENCES dbo.NHAN_VIEN(ma_nhan_vien);
 CREATE UNIQUE INDEX UX_HDT_qt_coc ON dbo.HOA_DON_TONG(ma_qt_coc) WHERE ma_qt_coc IS NOT NULL;
 CREATE UNIQUE INDEX UX_HDT_ct_hoan_coc ON dbo.HOA_DON_TONG(ma_chung_tu_hoan_coc) WHERE ma_chung_tu_hoan_coc IS NOT NULL;
 CREATE UNIQUE INDEX UX_COC_qt_dong_don ON dbo.KHOAN_COC(ma_qt_dong_don) WHERE ma_qt_dong_don IS NOT NULL;
 CREATE UNIQUE INDEX UX_COC_ct_hoan_dong_don ON dbo.KHOAN_COC(ma_chung_tu_hoan_dong_don) WHERE ma_chung_tu_hoan_dong_don IS NOT NULL;
-CREATE INDEX IX_COC_TongDaDung ON dbo.KHOAN_COC(ma_tong_da_dung) INCLUDE(so_tien_nhan) WHERE ma_tong_da_dung IS NOT NULL;
+CREATE INDEX IX_COC_DaDung ON dbo.KHOAN_COC(ma_don) INCLUDE(so_tien_nhan) WHERE da_dung_vao_tong=1;
 
 -- Đọc đơn duy nhất từ đúng nguồn xác nhận. Mỗi nguồn có chỉ mục UNIQUE lọc.
 EXEC(N'CREATE VIEW dbo.v_XacNhanTheoDon AS
@@ -686,6 +685,27 @@ EXEC(N'CREATE VIEW dbo.v_XacNhanTheoDon AS
     FROM dbo.XAC_NHAN_DON x
     LEFT JOIN dbo.LUOT_GIU_PHONG g ON g.ma_giu=x.ma_giu
     LEFT JOIN dbo.DOI_PHONG d ON d.ma_doi_phong=x.ma_doi_phong;');
+
+EXEC(N'CREATE VIEW dbo.v_TongTheoDon AS
+SELECT d.ma_don,t.ma_hoa_don_tong
+FROM dbo.DON_DAT_PHONG d
+JOIN dbo.LUOT_LUU_TRU l ON l.ma_luot=d.ma_luot AND l.che_do_thanh_toan=''RIENG''
+JOIN dbo.HOA_DON_TONG t ON t.ma_don_rieng=d.ma_don
+UNION ALL
+SELECT d.ma_don,t.ma_hoa_don_tong
+FROM dbo.DON_DAT_PHONG d
+JOIN dbo.LUOT_LUU_TRU l ON l.ma_luot=d.ma_luot AND l.che_do_thanh_toan=''CHUNG''
+JOIN dbo.HOA_DON_TONG t ON t.ma_luot_chung=l.ma_luot;');
+
+EXEC(N'CREATE VIEW dbo.v_ChangThuocTong AS
+SELECT c.*,t.ma_hoa_don_tong
+FROM dbo.CHANG_LUU_TRU c
+LEFT JOIN dbo.v_TongTheoDon t ON t.ma_don=c.ma_don AND c.luc_gan_tong IS NOT NULL;');
+
+EXEC(N'CREATE VIEW dbo.v_CocThuocTong AS
+SELECT c.*,t.ma_hoa_don_tong AS ma_tong_da_dung
+FROM dbo.KHOAN_COC c
+LEFT JOIN dbo.v_TongTheoDon t ON t.ma_don=c.ma_don AND c.da_dung_vao_tong=1;');
 
 EXEC(N'-- Dùng chung | Ràng buộc chặng đã lập hóa đơn, có hiệu lực ngay sau 001.
 CREATE TRIGGER dbo.tr_VD25_ChiTietCanHoaDon ON dbo.CHI_TIET_HOA_DON_PHONG AFTER INSERT, UPDATE AS
@@ -727,29 +747,39 @@ BEGIN
                   (i.ma_chung_tu_phong IS NULL OR i.ma_chung_tu_phong<>d.ma_chung_tu_phong))
               OR (d.luc_chot IS NOT NULL AND
                   (i.luc_chot IS NULL OR i.luc_chot<>d.luc_chot OR i.ma_nv_chot<>d.ma_nv_chot
-                   OR i.luc_lap_hd<>d.luc_lap_hd
-                   OR (d.ma_hoa_don_tong IS NOT NULL AND ISNULL(i.ma_hoa_don_tong,-1)<>d.ma_hoa_don_tong))))
+                   OR i.luc_lap_hd<>d.luc_lap_hd)))
     ) THROW 56603,N''Giữ đơn, số chứng từ và thông tin đã chốt.'',1;
     IF EXISTS (
-        SELECT 1 FROM inserted i
-        JOIN dbo.HOA_DON_TONG t WITH (UPDLOCK,HOLDLOCK) ON t.ma_hoa_don_tong=i.ma_hoa_don_tong
-        JOIN dbo.DON_DAT_PHONG d WITH (UPDLOCK,HOLDLOCK) ON d.ma_don=i.ma_don
-        WHERE (t.ma_don_rieng IS NOT NULL AND t.ma_don_rieng<>i.ma_don)
-           OR (t.ma_luot_chung IS NOT NULL AND t.ma_luot_chung<>d.ma_luot)
-    ) THROW 56604,N''Hóa đơn tổng phải đúng đơn RIENG hoặc lượt CHUNG.'',1;
+        SELECT 1 FROM deleted d LEFT JOIN inserted i ON i.ma_chang=d.ma_chang
+        WHERE d.luc_gan_tong IS NOT NULL AND
+          (i.ma_chang IS NULL OR i.luc_gan_tong IS NULL OR i.luc_gan_tong<>d.luc_gan_tong)
+    ) THROW 56603,N''Giữ sự kiện đã gắn chặng vào tổng.'',1;
+    IF EXISTS (
+        SELECT 1 FROM inserted i LEFT JOIN deleted d ON d.ma_chang=i.ma_chang
+        LEFT JOIN dbo.v_TongTheoDon n WITH(UPDLOCK,HOLDLOCK) ON n.ma_don=i.ma_don
+        LEFT JOIN dbo.HOA_DON_TONG t WITH(UPDLOCK,HOLDLOCK) ON t.ma_hoa_don_tong=n.ma_hoa_don_tong
+        WHERE i.luc_gan_tong IS NOT NULL AND d.luc_gan_tong IS NULL
+          AND (t.ma_hoa_don_tong IS NULL OR t.luc_thanh_toan IS NOT NULL OR t.ma_qt_coc IS NOT NULL
+               OR i.luc_gan_tong<t.luc_lap)
+    ) THROW 56604,N''Gắn chặng cần tổng đúng nguồn, còn mở và đã lập.'',1;
 END;');
 
-EXEC(N'CREATE TRIGGER dbo.tr_VD25_TongBaoVeNguon ON dbo.HOA_DON_TONG AFTER UPDATE AS
+EXEC(N'CREATE TRIGGER dbo.tr_VD25_TongBaoVeNguon ON dbo.HOA_DON_TONG AFTER UPDATE, DELETE AS
 BEGIN
     SET NOCOUNT ON;
-    IF NOT (UPDATE(ma_don_rieng) OR UPDATE(ma_luot_chung)) RETURN;
     IF EXISTS (
-        SELECT 1 FROM inserted t
-        JOIN dbo.CHANG_LUU_TRU c WITH (UPDLOCK,HOLDLOCK) ON c.ma_hoa_don_tong=t.ma_hoa_don_tong
-        JOIN dbo.DON_DAT_PHONG d WITH (UPDLOCK,HOLDLOCK) ON d.ma_don=c.ma_don
-        WHERE (t.ma_don_rieng IS NOT NULL AND t.ma_don_rieng<>c.ma_don)
-           OR (t.ma_luot_chung IS NOT NULL AND t.ma_luot_chung<>d.ma_luot)
-    ) THROW 56604,N''Hóa đơn tổng phải đúng đơn RIENG hoặc lượt CHUNG.'',1;
+        SELECT 1 FROM deleted t
+        LEFT JOIN inserted i ON i.ma_hoa_don_tong=t.ma_hoa_don_tong
+        WHERE (i.ma_hoa_don_tong IS NULL OR ISNULL(i.ma_don_rieng,-1)<>ISNULL(t.ma_don_rieng,-1)
+               OR ISNULL(i.ma_luot_chung,-1)<>ISNULL(t.ma_luot_chung,-1) OR i.luc_lap<>t.luc_lap)
+          AND (t.ma_qt_coc IS NOT NULL OR t.luc_thanh_toan IS NOT NULL
+            OR EXISTS(SELECT 1 FROM dbo.KHOAN_THU k WITH(UPDLOCK,HOLDLOCK) WHERE k.ma_hoa_don_tong=t.ma_hoa_don_tong)
+            OR EXISTS(
+                SELECT 1 FROM dbo.DON_DAT_PHONG d WITH(UPDLOCK,HOLDLOCK)
+                WHERE (d.ma_don=t.ma_don_rieng OR d.ma_luot=t.ma_luot_chung)
+                  AND (EXISTS(SELECT 1 FROM dbo.CHANG_LUU_TRU c WITH(UPDLOCK,HOLDLOCK) WHERE c.ma_don=d.ma_don AND c.luc_gan_tong IS NOT NULL)
+                       OR EXISTS(SELECT 1 FROM dbo.KHOAN_COC k WITH(UPDLOCK,HOLDLOCK) WHERE k.ma_don=d.ma_don AND k.da_dung_vao_tong=1))))
+    ) THROW 56604,N''Không sửa hoặc xóa nguồn tổng đã có chặng/cọc/chứng từ.'',1;
 END;');
 
 EXEC(N'CREATE TRIGGER dbo.tr_VD25_DonBaoVeLuotHoaDon ON dbo.DON_DAT_PHONG AFTER UPDATE AS
@@ -757,11 +787,101 @@ BEGIN
     SET NOCOUNT ON;
     IF NOT UPDATE(ma_luot) RETURN;
     IF EXISTS (
-        SELECT 1 FROM inserted d
-        JOIN dbo.CHANG_LUU_TRU c WITH (UPDLOCK,HOLDLOCK) ON c.ma_don=d.ma_don
-        JOIN dbo.HOA_DON_TONG t WITH (UPDLOCK,HOLDLOCK) ON t.ma_hoa_don_tong=c.ma_hoa_don_tong
-        WHERE t.ma_luot_chung IS NOT NULL AND t.ma_luot_chung<>d.ma_luot
-    ) THROW 56604,N''Hóa đơn tổng phải đúng đơn RIENG hoặc lượt CHUNG.'',1;
+        SELECT 1 FROM inserted i JOIN deleted d ON d.ma_don=i.ma_don
+        WHERE i.ma_luot<>d.ma_luot
+          AND (EXISTS(SELECT 1 FROM dbo.HOA_DON_TONG t WITH(UPDLOCK,HOLDLOCK) WHERE t.ma_don_rieng=i.ma_don)
+           OR EXISTS(SELECT 1 FROM dbo.CHANG_LUU_TRU c WITH(UPDLOCK,HOLDLOCK) WHERE c.ma_don=i.ma_don AND c.luc_gan_tong IS NOT NULL)
+           OR EXISTS(SELECT 1 FROM dbo.KHOAN_COC k WITH(UPDLOCK,HOLDLOCK) WHERE k.ma_don=i.ma_don AND k.da_dung_vao_tong=1))
+    ) THROW 56604,N''Giữ lượt của đơn đã có chứng từ.'',1;
+END;');
+
+EXEC(N'CREATE TRIGGER dbo.tr_VD25_KhoaCheDoLuot ON dbo.LUOT_LUU_TRU AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS(SELECT 1 FROM deleted d JOIN inserted i ON i.ma_luot=d.ma_luot
+              WHERE d.che_do_thanh_toan IS NOT NULL AND ISNULL(i.che_do_thanh_toan,'''')<>d.che_do_thanh_toan)
+        THROW 56719,N''Giữ chế độ thanh toán đã chọn khi mở lượt.'',1;
+END;');
+
+EXEC(N'CREATE TRIGGER dbo.tr_VD25_TongDungCheDo ON dbo.HOA_DON_TONG AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS(
+        SELECT 1
+        FROM inserted t LEFT JOIN dbo.DON_DAT_PHONG d ON d.ma_don=t.ma_don_rieng
+        JOIN dbo.LUOT_LUU_TRU l WITH(HOLDLOCK) ON l.ma_luot=COALESCE(t.ma_luot_chung,d.ma_luot)
+        WHERE ISNULL(l.che_do_thanh_toan,'''')<>CASE WHEN t.ma_don_rieng IS NULL THEN ''CHUNG'' ELSE ''RIENG'' END
+    ) THROW 56720,N''Nguồn tổng phải khớp chế độ của lượt.'',1;
+END;');
+
+EXEC(N'CREATE TRIGGER dbo.tr_VD25_CocMotLan ON dbo.KHOAN_COC AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS(
+        SELECT ma_coc,ma_don,ma_giao_dich_coc,so_tien_nhan,phuong_thuc,luc_nhan,ma_nv_nhan,
+               da_dung_vao_tong,ma_qt_dong_don,luc_qt_dong_don,ma_nv_qt_dong_don,tien_hoan_dong_don,ma_chung_tu_hoan_dong_don
+        FROM deleted WHERE da_dung_vao_tong=1 OR ma_qt_dong_don IS NOT NULL
+        EXCEPT
+        SELECT ma_coc,ma_don,ma_giao_dich_coc,so_tien_nhan,phuong_thuc,luc_nhan,ma_nv_nhan,
+               da_dung_vao_tong,ma_qt_dong_don,luc_qt_dong_don,ma_nv_qt_dong_don,tien_hoan_dong_don,ma_chung_tu_hoan_dong_don
+        FROM inserted
+    ) THROW 56716,N''Cọc đã quyết toán được giữ nguyên.'',1;
+    IF EXISTS(
+        SELECT 1 FROM inserted i LEFT JOIN deleted d ON d.ma_coc=i.ma_coc
+        LEFT JOIN dbo.v_TongTheoDon n WITH(UPDLOCK,HOLDLOCK) ON n.ma_don=i.ma_don
+        LEFT JOIN dbo.HOA_DON_TONG t WITH(UPDLOCK,HOLDLOCK) ON t.ma_hoa_don_tong=n.ma_hoa_don_tong
+        WHERE i.da_dung_vao_tong=1 AND ISNULL(d.da_dung_vao_tong,0)=0
+          AND (t.ma_hoa_don_tong IS NULL OR t.ma_qt_coc IS NOT NULL OR t.luc_thanh_toan IS NOT NULL
+               OR NOT EXISTS(SELECT 1 FROM dbo.CHANG_LUU_TRU c WITH(HOLDLOCK)
+                   WHERE c.ma_don=i.ma_don AND c.luc_gan_tong IS NOT NULL AND c.luc_chot IS NOT NULL))
+    ) THROW 56717,N''Chỉ đánh dấu cọc của đơn có chặng chốt trong tổng đúng nguồn chưa quyết toán.'',1;
+END;');
+
+EXEC(N'CREATE TRIGGER dbo.tr_VD25_KhoaKetQuaCoc ON dbo.HOA_DON_TONG AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS(
+        SELECT ma_hoa_don_tong,ma_qt_coc,luc_qt_coc,ma_nv_qt_coc,tien_hoan_coc,phi_tra_som_le,nguoi_nhan_hoan_coc,ma_chung_tu_hoan_coc
+        FROM deleted WHERE ma_qt_coc IS NOT NULL
+        EXCEPT
+        SELECT ma_hoa_don_tong,ma_qt_coc,luc_qt_coc,ma_nv_qt_coc,tien_hoan_coc,phi_tra_som_le,nguoi_nhan_hoan_coc,ma_chung_tu_hoan_coc
+        FROM inserted
+    ) THROW 56718,N''Giữ kết quả cọc đã chốt trên tổng.'',1;
+    IF EXISTS(
+        SELECT 1 FROM inserted i JOIN deleted d ON d.ma_hoa_don_tong=i.ma_hoa_don_tong
+        OUTER APPLY(SELECT SUM(CONVERT(decimal(38,0),k.so_tien_nhan)) AS tien
+                    FROM dbo.v_CocThuocTong k WITH(UPDLOCK,HOLDLOCK) WHERE k.ma_tong_da_dung=i.ma_hoa_don_tong) p
+        WHERE i.ma_qt_coc IS NOT NULL AND d.ma_qt_coc IS NULL
+          AND (p.tien IS NULL OR i.tien_hoan_coc>p.tien OR i.phi_tra_som_le>p.tien
+               OR (i.tien_hoan_coc>0 AND i.phi_tra_som_le>0))
+    ) THROW 56721,N''Kết quả cọc phải khớp nguồn cọc đã ghi trên tổng.'',1;
+END;');
+
+EXEC(N'CREATE VIEW dbo.v_KhoanThuChungTu AS
+SELECT k.ma_khoan_thu,k.ma_giao_dich_thu,k.loai_thu,k.so_tien_thu,k.luc_thu,k.ma_nv_thu,k.ma_thu_goc,
+       COALESCE(k.ma_hoa_don_tong,g.ma_hoa_don_tong) AS ma_hoa_don_tong,
+       COALESCE(k.phuong_thuc,g.phuong_thuc) AS phuong_thuc,
+       COALESCE(k.ten_ben_tra,g.ten_ben_tra) AS ten_ben_tra
+FROM dbo.KHOAN_THU k
+LEFT JOIN dbo.KHOAN_THU g ON g.ma_khoan_thu=k.ma_thu_goc;');
+
+EXEC(N'CREATE TRIGGER dbo.tr_VD25_ThuGocBaoVeHoan ON dbo.KHOAN_THU AFTER INSERT, UPDATE, DELETE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS(SELECT 1 FROM inserted i JOIN dbo.KHOAN_THU g WITH (UPDLOCK,HOLDLOCK) ON g.ma_khoan_thu=i.ma_thu_goc
+              WHERE g.loai_thu<>''TRA_TRUOC'')
+        THROW 56810,N''Hoàn trả trước phải lấy phương thức từ khoản trả trước gốc.'',1;
+    IF EXISTS(
+        SELECT 1 FROM deleted d JOIN inserted i ON i.ma_khoan_thu=d.ma_khoan_thu
+        WHERE (i.loai_thu<>d.loai_thu OR ISNULL(i.ma_hoa_don_tong,-1)<>ISNULL(d.ma_hoa_don_tong,-1)
+               OR ISNULL(i.phuong_thuc,'''')<>ISNULL(d.phuong_thuc,'''') OR ISNULL(i.ten_ben_tra,N'''')<>ISNULL(d.ten_ben_tra,N'''')
+               OR i.so_tien_thu<>d.so_tien_thu)
+          AND EXISTS(SELECT 1 FROM dbo.KHOAN_THU r WITH(UPDLOCK,HOLDLOCK) WHERE r.ma_thu_goc=d.ma_khoan_thu)
+    ) THROW 56811,N''Giữ nội dung khoản gốc đã có chứng từ hoàn.'',1;
 END;');
 ```
 
@@ -819,7 +939,7 @@ END;');
 | BR14 | Dịch vụ có tính phí gắn với chặng theo nguồn. Phụ thu lễ 200.000 ₫ mỗi đêm lễ có một nguồn xác nhận, ghi một lần; thử lại hoặc chuyển chặng cùng đơn không nhân đôi. Phí nhận muộn vẫn theo BR26. | TV3–4 |
 | BR15 | Chặng có tối đa một đầu hóa đơn. Chỉ ghi dòng tiền hoặc điều chỉnh khi đã lập; không tháo đầu khi còn dòng hoặc đã phát hành/chốt. Giữ số chứng từ ngoài đã phát hành. | TV4 |
 | BR16 | Chọn CHUNG/RIÊNG từ đầu và giữ chế độ. Chỉ RIÊNG nhận tiền trả trước. Thu/hoàn trả trước có chứng từ riêng và liên kết khoản gốc. Cấn cọc không phát sinh một khoản thu. | TV4 |
-| BR17 | Tổng CHUNG theo lượt, tổng RIÊNG theo đơn. Một đơn có thể có nhiều chặng. Chỉ cộng chặng đã chốt và thuộc đúng tổng, trừ kết quả cấn cọc tại tổng; không chuyển nợ sang đơn khác. | TV4–5 |
+| BR17 | Tổng CHUNG theo lượt, tổng RIÊNG theo đơn. Một đơn có thể có nhiều chặng. Chỉ cộng chặng đã chốt và có thời điểm đã gắn; mã tổng suy theo nguồn RIÊNG/CHUNG, trừ kết quả cấn cọc tại tổng; không chuyển nợ sang đơn khác. | TV4–5 |
 | BR18 | Khách chỉ đọc, yêu cầu đổi hoặc hủy đơn của mình trước khi nhận phòng. Khi đóng đơn, áp dụng chính sách cọc tương ứng và giải phóng lịch hoặc lượt giữ còn lại. Khách đã nhận phòng đi theo luồng trả sớm. | TV1–2–4 |
 | BR19 | Nhân viên có một mã vai trò từ miền cố định. Xác định quyền và danh tính theo phiên đăng nhập, ghi audit thay đổi nhạy cảm và đổi vai trò. | TV3–5 |
 | BR20 | Truy vấn tìm phòng tính từ lịch đặt, lượt giữ chưa hết hạn và lịch bảo trì trong SQL Server. Sau khi ghi và commit thay đổi ảnh hưởng lịch hoặc khi một lượt giữ hết hạn, lần tìm phòng tiếp theo phản ánh trạng thái mới. | TV1–2–5 |
@@ -845,14 +965,45 @@ END;');
 | BR40 | Tiền phòng kỳ theo đêm dùng giá cơ sở đã báo, cộng 200.000 ₫ cho mỗi đêm lễ theo lịch nửa mở. Phụ thu là dòng dịch vụ riêng và không cộng vào đơn giá phòng. Điều kiện quà khi số đêm lễ và thường bằng nhau được giữ; phần cơ sở tính cọc theo BR22. | TV1–5 |
 | BR41 | Quản lý chỉ được đổi hạng phòng khi phòng trống, không có khách đang sử dụng, lượt giữ còn hiệu lực, đơn đặt trước chưa nhận phòng hoặc lịch bảo trì đang chặn hay đã được lên lịch. Thao tác kiểm tra và cập nhật dùng chung khóa phòng với lễ tân và vận hành. Ghi nhật ký đổi hạng. | TV2–3–5 |
 
-## Rà soát 3NF và giới hạn
+## Rà 3NF theo khóa và phụ thuộc hàm
 
-- Chặng nhận đầu hóa đơn bằng khóa `ma_chang`; số chứng từ ngoài duy nhất khi có giá trị. Chi tiết/điều chỉnh giữ FK tới chặng. Có trigger hai phía để bảo vệ đầu đã lập.
-- `NHAN_VIEN.ma_nhan_vien → ma_vai_tro`. Chỉ lưu mã thuộc miền cố định. Tên/mô tả/quyền SQL không chép vào nhân viên. Nhiều nhân viên có thể cùng vai trò.
-- `KHOAN_COC.ma_coc` và mã giao dịch nhận cọc là các khóa. Cọc dùng trong tổng lưu liên kết thực tế tới tổng; bảng cọc không sao lại tổng tiền cấn, tổng tiền hoàn hay người nhận. Hủy/no-show lưu kết quả trực tiếp trên cọc gốc. Tổng giữ chứng từ quyết toán gộp; tiền cấn tính từ tổng nguồn đã dùng trừ tiền hoàn.
-- `KHOAN_THU` giữ giao dịch thu/hoàn trả trước và FK khoản thu gốc; cấn cọc không tạo giao dịch thu mới.
-- `CHANG_LUU_TRU.ma_hoa_don_tong` vẫn là chứng cứ một chặng đã được gắn vào tổng; có thể có chặng chưa gắn trong cùng đơn. Trong tập đã gắn, nguồn CHUNG/RIÊNG quyết định đích tổng. Đây là FD có điều kiện còn mở nếu nhóm chuyển sang chỉ lưu dấu gắn rồi suy đích. Bản này giữ FK để bảo vệ chứng từ khi đổi nguồn; chưa kết luận 3NF toàn lược đồ.
-- Ca CHUNG lẫn cọc kỳ thường/kỳ lễ khi trả sớm và còn dư bị chặn chờ quyết định. Cơ sở tính cọc lễ và thay đổi tỷ lệ cũng chưa được chốt.
+Bảng dưới tách khóa ứng viên toàn bảng khỏi UNIQUE có điều kiện. Dấu → mô tả FD nghiệp vụ đã đối chiếu với các cột thực. Khi nguồn là một snapshot của sự kiện, giá trị hiện hành ở danh mục có thể đổi mà không làm đổi snapshot. Kiểm thử SQL kiểm thực thi ràng buộc, không tự chứng minh mọi giả định nghiệp vụ.
+
+| Bảng | Khóa ứng viên toàn bảng | FD chính và phạm vi |
+| --- | --- | --- |
+| DICH_VU | ma_dich_vu | Khóa → tên, đơn vị, giá và trạng thái hiện hành. ma_nghiep_vu chỉ duy nhất khi được gán. |
+| HANG_PHONG | ma_hang | Khóa → tên, mô tả, trạng thái và giá cơ sở. PHONG không chép giá theo hạng. |
+| GOI_LUU_TRU | ma_goi | Khóa → hạng, tên, phiên bản, số đêm và giá gói. DDL chưa công bố khóa tự nhiên theo tên/phiên bản. |
+| CHI_TIET_GOI | (ma_goi, ma_dich_vu) | Cặp khóa → định lượng dịch vụ trong gói; mỗi thành phần không đủ. |
+| KHACH_HANG | ma_khach; so_dien_thoai | Mỗi khóa → thông tin liên hệ và hồ sơ. Email, giấy tờ, login là UNIQUE lọc. |
+| LUOT_LUU_TRU | ma_luot | Khóa → khách và chế độ đã chọn; không chép tên khách. |
+| NHAN_VIEN | ma_nhan_vien | Khóa → họ tên, login, trạng thái, mã vai trò. Login duy nhất khi có; tên/quyền vai trò do cơ chế quyền quản lý. |
+| HOA_DON_TONG | ma_hoa_don_tong | Khóa → nguồn XOR, mốc và chứng từ. Lượt CHUNG, đơn RIÊNG và mã giao dịch là khóa theo nhánh. Lưu khoản hoàn và phí đã ghi; tiền cấn suy từ cọc đánh dấu trừ hoàn, công nợ tính khi đọc. |
+| KHOAN_THU | ma_khoan_thu; ma_giao_dich_thu | Khóa → sự kiện tiền và nguồn. Nhánh hoàn chỉ giữ ma_thu_goc, không chép phương thức, người nộp và tổng từ gốc. |
+| LICH_NGAY_LE | ngay_le | Khóa → dịp, căn cứ và xác nhận ngày lễ. |
+| NHAT_KY_KIEM_TOAN | ma_nhat_ky | Khóa → tác vụ, danh tính và dữ liệu trước/sau ở thời điểm ghi. Đây là lịch sử. |
+| PHONG | ma_phong; so_phong | Mỗi khóa → hạng và trạng thái vận hành của phòng. |
+| DON_DAT_PHONG | ma_don | Khóa → lượt, lịch, trạng thái và chính sách áp dụng. UNIQUE (ma_luot,ma_don) là siêu khóa để tham chiếu, không là khóa tối tiểu. |
+| CHANG_LUU_TRU | ma_chang | Khóa → đơn, phòng, thời gian ở, đầu hóa đơn và thời điểm gắn. Tổng suy qua đơn/lượt chỉ khi đã gắn. Mã chứng từ ngoài và đơn có chặng đang ở là duy nhất ở tập lọc tương ứng. |
+| KHOAN_COC | ma_coc; ma_giao_dich_coc | Khóa → lần nhận cọc và kết quả đóng đơn hoặc dấu dùng cọc. Tổng chứng từ được suy; không sao tiền cấn/hoàn gộp hay người nhận xuống cọc. Mã đóng/hoàn trực tiếp chỉ duy nhất khi có. |
+| LUOT_GIU_PHONG | ma_giu | Khóa → kỳ giữ, phòng, giá/cọc đã báo, mốc và kết quả. Mã đơn chỉ duy nhất với lượt giữ đã xác nhận, vẫn có nhiều lượt giữ lịch sử. |
+| SU_CO_PHONG | ma_su_co | Khóa → nội dung sự cố, phòng và quyết định chính thức. Một quyết định có thể liên quan nhiều đơn. |
+| PHAN_HOI | ma_phan_hoi | Khóa → nguồn XOR, nội dung và mốc xử lý; trạng thái xử lý suy từ mốc. |
+| VAN_HANH_PHONG | ma_phieu_vh | Khóa → dữ kiện vận hành. Cặp (ma_chang,lan_ban_giao) và ma_phieu_ban_giao duy nhất ở các nhánh được lọc. |
+| PHAT_SINH_CHANG | ma_phat_sinh | Khóa → lần sử dụng, giá/số lượng và xác nhận. Nguồn xác nhận phụ thu lễ là UNIQUE lọc. Không dùng giá hiện hành để thay giá đã áp dụng. |
+| XAC_NHAN_DON | ma_xac_nhan | Khóa → mốc, nguồn XOR và điều khoản đã chốt; nguồn giữ và nguồn đổi là UNIQUE từng nhánh. Cặp đơn suy ra + số lần chỉ là quy tắc nghiệp vụ liên bảng, không là khóa cột thực. |
+| CHI_TIET_HOA_DON_PHONG | ma_dong_hd | Khóa → chặng, nội dung, số lượng, giá chứng từ. Nguồn phát sinh, nguồn gói và chặng của dòng tiền theo đêm duy nhất theo nhánh. |
+| BOI_THUONG_SU_CO | ma_boi_thuong | Khóa → căn cứ chính, hỗ trợ và duyệt. Voucher chỉ duy nhất khi đã ghi. |
+| DIEU_CHINH_HOA_DON | ma_dieu_chinh | Khóa → bút toán, chặng, lý do và duyệt; một chặng có thể có nhiều điều chỉnh. |
+| DOI_PHONG | ma_doi_phong | Khóa → lần đề xuất, một đích, phản hồi, mốc và kết quả. Một đơn có nhiều lần đổi. |
+
+### Toàn vẹn khi suy hóa đơn tổng
+
+`v_TongTheoDon` dùng hai nhánh loại trừ nhau. Chế độ của lượt không đổi sau khi chọn. Mỗi nhánh có UNIQUE lọc trên tổng nên một đơn suy tối đa một đích. `CHANG_LUU_TRU` chỉ lưu `luc_gan_tong`; `KHOAN_COC` chỉ lưu `da_dung_vao_tong`. Chặng nháp chưa đánh dấu có thể có đầu hóa đơn nhưng chưa thuộc tổng. `v_ChangThuocTong`, `v_CocThuocTong` và `v_KhoanThuChungTu` dựng lại đích/phương thức khi đọc.
+
+Các FK thân chặng, đơn, lượt, tổng và khoản thu gốc được giữ ở các quan hệ thực. Hai FK đích trùng đã bỏ; SQL Server không hỗ trợ FK tới view dẫn xuất. Trigger tại cả đầu nguồn và hướng ghi dấu kiểm tồn tại và dùng khóa trong giao dịch để bảo vệ phụ thuộc này. Sau khi gắn, không xóa/đổi nguồn tổng, không chuyển lượt của đơn đã có chứng từ và không tháo dấu chặng/cọc. Tổng nháp trống có thể xóa. Các mã chứng từ ngoài, cấn gộp, chế độ CHUNG/RIÊNG và khoản gốc của lần hoàn vẫn bảo toàn. Khi chuyển dữ liệu cũ cần đối chiếu từng mã tổng cũ với đích suy trước khi bỏ cột; lịch sử lệch nguồn phải được xử lý riêng.
+
+Chưa duyệt toàn bộ FD chỉ có trong đặc tả ngoài DDL, đặc biệt quy tắc duy nhất số lần xác nhận theo đơn và các snapshot bằng nhau ở nhánh xác nhận đầu. Ca CHUNG lẫn cọc thường/lễ khi trả sớm có dư, cơ sở cọc lễ và thay đổi tỷ lệ vẫn chờ quyết định. Không dùng kết quả kiểm 3NF để tự suy các chính sách đó.
 
 ## Đối chiếu với các phiên trước
 
