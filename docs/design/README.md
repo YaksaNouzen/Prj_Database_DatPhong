@@ -2,6 +2,15 @@
 
 Trong ngày 1–2, mỗi thành viên tạo một tài liệu theo phần mình phụ trách để nhóm review trên PR. Nhóm lưu ERD gốc có thể sửa cùng một bản xuất ảnh sau khi ghép mô hình.
 
+## ERD và lược đồ tổng theo phiên bản
+
+| Phiên bản | ERD tổng thể | Lược đồ quan hệ tổng |
+|---|---|---|
+| [Bản gốc 39 bảng](ban-goc-39-bang/) | [HTML](erd-tong-the.html) · [PNG](erd-tong-the.png) | [Lược đồ gốc](luoc-do-quan-he-tong.md) |
+| Bản tinh gọn 30 bảng | [HTML](ban-tinh-gon-30-bang/erd-tong-the.html) · [PNG](ban-tinh-gon-30-bang/erd-tong-the.png) | [Lược đồ 30 bảng](ban-tinh-gon-30-bang/luoc-do-quan-he-tong.md) |
+
+Trên GitHub, mở ảnh PNG hoặc lược đồ Markdown trực tiếp. Tải HTML xuống và mở bằng trình duyệt để lọc theo TV hoặc theo luồng, kéo/thu phóng và chọn bảng để xem FK. Bản 30 được đối chiếu với [DDL tinh gọn](../HotelBooking_30_Bang_Ban_Tinh_Gon.md). Bản gốc được giữ tại các đường dẫn cũ để bảo toàn liên kết.
+
 ## Nội dung mỗi phần
 
 1. **Nghiệp vụ và dữ liệu.** Ghi mã UC/BR, mục đích và dữ liệu đầu vào/đầu ra. Chỉ ra trạng thái và dữ liệu nào thay đổi trong cùng giao dịch.

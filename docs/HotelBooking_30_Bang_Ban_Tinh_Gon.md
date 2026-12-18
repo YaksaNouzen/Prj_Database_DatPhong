@@ -2,6 +2,8 @@
 
 Thiết kế SQL Server dựa trên main `36ef8f5eb014c628ccd3980bb7baf4faabdb72c6`. Chạy nguyên khối SQL ở mục DDL trong DB người dùng trống. Tài liệu mô tả lược đồ và hợp đồng nghiệp vụ để triển khai ứng dụng.
 
+[ERD HTML](design/ban-tinh-gon-30-bang/erd-tong-the.html) · [Ảnh ERD](design/ban-tinh-gon-30-bang/erd-tong-the.png) · [Lược đồ quan hệ tổng trong docs/design](design/ban-tinh-gon-30-bang/luoc-do-quan-he-tong.md).
+
 ## ERD tổng thể
 
 Năm cụm bao quát đủ **30 bảng**. Mũi tên đi từ bảng được tham chiếu đến bảng mang khóa ngoại trên các quan hệ chủ đạo. Bốn bảng tô xanh giúp lần theo luồng từ đơn đến chặng, hóa đơn phòng và hóa đơn tổng. Xem [ERD vật lý đầy đủ](#erd-vật-lý) để tra đủ **80 FK** và bội số từng quan hệ.
