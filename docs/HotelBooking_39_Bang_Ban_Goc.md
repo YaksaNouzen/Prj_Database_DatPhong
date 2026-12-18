@@ -2,6 +2,8 @@
 
 Mốc `main` `36ef8f5eb014c628ccd3980bb7baf4faabdb72c6`. SQL và đặc tả dưới đây trích nguyên văn từ hai tệp nguồn cùng commit. [DDL gốc](https://github.com/YaksaNouzen/Prj_Database_DatPhong/blob/36ef8f5eb014c628ccd3980bb7baf4faabdb72c6/database/van-dap/bo-ba/001_Luoc_Do_Chung.sql) · [Đặc tả gốc](https://github.com/YaksaNouzen/Prj_Database_DatPhong/blob/36ef8f5eb014c628ccd3980bb7baf4faabdb72c6/docs/requirements.md) · [Chứng minh 3NF gốc](https://github.com/YaksaNouzen/Prj_Database_DatPhong/blob/36ef8f5eb014c628ccd3980bb7baf4faabdb72c6/database/van-dap/bo-ba/Chung_Minh_3NF.md)
 
+[ERD và lược đồ tổng bản gốc trong docs/design](design/ban-goc-39-bang/).
+
 ## ERD tổng thể
 
 Năm cụm bao quát đủ **39 bảng**. Mũi tên đi từ bảng được tham chiếu đến bảng mang khóa ngoại trên các quan hệ chủ đạo. Bốn bảng tô xanh giúp lần theo luồng từ đơn đến chặng, hóa đơn phòng và hóa đơn tổng. Xem [ERD chi tiết và nguồn nguyên bản](#erd) để tra đủ **94 FK** và bội số từng quan hệ.
