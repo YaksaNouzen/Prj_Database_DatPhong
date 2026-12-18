@@ -1,6 +1,6 @@
 # Truy vấn lễ tân TV2
 
-[tv2_le_tan.sql](tv2_le_tan.sql) gồm Q01–Q20, đánh giá lịch đặt phòng, xác nhận, liên hệ và lưu trú. Các câu đọc trực tiếp bảng và cột tính trong DDL, dựa trên [đặc tả](../../docs/requirements.md), [kế hoạch](../../docs/plan.md) và [từ điển dữ liệu](../../docs/design/tu-dien-du-lieu.md). Mỗi khối có tham số riêng. Trong SSMS chọn toàn bộ khối của câu cần chạy. Dòng `GO` phân cách các khối khi chạy cả file.
+[tv2_le_tan.sql](tv2_le_tan.sql) gồm Q01–Q20, đánh giá lịch đặt phòng, xác nhận, liên hệ và lưu trú. Các câu đọc trực tiếp bảng và cột tính trong DDL, dựa trên [đặc tả](../../docs/requirements.md), [kế hoạch](../../docs/plan.md) và [từ điển dữ liệu](../../docs/design/ban-goc-39-bang/tu-dien-du-lieu.md). Mỗi khối có tham số riêng. Trong SSMS chọn toàn bộ khối của câu cần chạy. Dòng `GO` phân cách các khối khi chạy cả file.
 
 ## Chạy lại bằng SSMS
 

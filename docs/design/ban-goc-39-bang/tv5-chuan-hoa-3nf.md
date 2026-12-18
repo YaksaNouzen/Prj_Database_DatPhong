@@ -1,6 +1,6 @@
 # Chuẩn hóa TV5 · Quản lý
 
-Tài liệu kiểm tra 13 bảng do TV5 chủ trì theo DDL [`001_tao_bang_theo_tv.sql`](../../database/schema/theo-tv/001_tao_bang_theo_tv.sql). Mỗi bảng ghi khóa ứng viên, các phụ thuộc hàm (PTH), rồi kết luận 1NF, 2NF và 3NF. Ba bảng `BANG_GIA_PHONG`, `CHI_TIET_GOI` và `BOI_THUONG_SU_CO` được chứng minh chi tiết để đưa vào báo cáo.
+Tài liệu kiểm tra 13 bảng do TV5 chủ trì theo DDL [`001_tao_bang_theo_tv.sql`](../../../database/schema/theo-tv/001_tao_bang_theo_tv.sql). Mỗi bảng ghi khóa ứng viên, các phụ thuộc hàm (PTH), rồi kết luận 1NF, 2NF và 3NF. Ba bảng `BANG_GIA_PHONG`, `CHI_TIET_GOI` và `BOI_THUONG_SU_CO` được chứng minh chi tiết để đưa vào báo cáo.
 
 ## Nhắc lại định nghĩa
 

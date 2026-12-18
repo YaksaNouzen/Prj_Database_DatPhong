@@ -36,4 +36,4 @@ Chạy bước 10–12 ngay sau bước 8, theo thứ tự đó: fixture tạo m
 | 55101 | trigger chống chồng hiệu lực giá |
 | 55900–55950 | fixture, phân quyền, sao lưu |
 
-Thiết kế và chuẩn hóa: `docs/design/ERD_TV5_QuanLy.png`, `docs/design/tv5-luoc-do-quan-he.md`, `docs/design/tv5-chuan-hoa-3nf.md`. Mỗi thư mục có `README_tv5.md` riêng theo khuôn TV2.
+Thiết kế và chuẩn hóa: `docs/design/ban-goc-39-bang/ERD_TV5_QuanLy.png`, `docs/design/ban-goc-39-bang/tv5-luoc-do-quan-he.md`, `docs/design/ban-goc-39-bang/tv5-chuan-hoa-3nf.md`. Mỗi thư mục có `README_tv5.md` riêng theo khuôn TV2.

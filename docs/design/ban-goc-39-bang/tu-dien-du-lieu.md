@@ -1,6 +1,6 @@
 # Từ điển dữ liệu HotelBooking
 
-**Phạm vi** là 39 bảng vật lý và 320 cột của mốc chuyển tiếp 021 trên `main`. File 001 khai báo bảng, file 002 bổ sung chỉ mục và bốn FK. Tên TV lấy theo chú thích trên từng bảng của DDL. Ý nghĩa tham chiếu đặc tả và phân công nhóm. [DDL tạo bảng](../../database/schema/theo-tv/001_tao_bang_theo_tv.sql) · [DDL chỉ mục và FK bổ sung](../../database/schema/theo-tv/002_chi_muc_va_fk_bo_sung.sql) · [Đặc tả nghiệp vụ](../requirements.md) · [Phân công](../../CONTRIBUTING.md)
+**Phạm vi** là 39 bảng vật lý và 320 cột của mốc chuyển tiếp 021 trên `main`. File 001 khai báo bảng, file 002 bổ sung chỉ mục và bốn FK. Tên TV lấy theo chú thích trên từng bảng của DDL. Ý nghĩa tham chiếu đặc tả và phân công nhóm. [DDL tạo bảng](../../../database/schema/theo-tv/001_tao_bang_theo_tv.sql) · [DDL chỉ mục và FK bổ sung](../../../database/schema/theo-tv/002_chi_muc_va_fk_bo_sung.sql) · [Đặc tả nghiệp vụ](../../requirements.md) · [Phân công](../../../CONTRIBUTING.md)
 
 - Thời điểm dùng giờ khách sạn. Tiền dùng VND. Số lượng có thể có phần thập phân theo kiểu từng cột. Các cột chuỗi trên bản này dùng `SQL_Latin1_General_CP1_CI_AS`.
 - `NULL` và `NOT NULL` theo metadata SQL Server. Một số cột tính có metadata `NULL` dù công thức trả giá trị trong mọi trường hợp hợp lệ. Cột tính ghi rõ `PERSISTED` hoặc không lưu vật lý và chỉ dùng để đọc.

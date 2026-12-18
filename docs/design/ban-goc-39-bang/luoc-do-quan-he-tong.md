@@ -1,6 +1,6 @@
 # Lược đồ quan hệ tổng · Hệ thống đặt phòng khách sạn
 
-Bản hợp nhất để nhóm review trước khi triển khai trên SQL Server. Căn cứ gồm [đặc tả](../requirements.md), [kế hoạch](../plan.md), [phân công](../../CONTRIBUTING.md) và các lược đồ thành viên dẫn ở từng mục.
+Bản hợp nhất để nhóm review trước khi triển khai trên SQL Server. Căn cứ gồm [đặc tả](../../requirements.md), [kế hoạch](../../plan.md), [phân công](../../../CONTRIBUTING.md) và các lược đồ thành viên dẫn ở từng mục.
 
 Lược đồ gồm **39 bảng**. Mỗi bảng xuất hiện một lần ở mục của thành viên chủ trì. Các view dùng chung được mô tả ở mục riêng.
 

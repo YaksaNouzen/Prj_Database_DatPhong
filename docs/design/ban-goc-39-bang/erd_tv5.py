@@ -1,9 +1,11 @@
 """Sinh ERD phần Quản lý (TV5) theo đúng 13 bảng đã chốt trong DDL nhóm.
 
-Chạy: python3 docs/design/erd_tv5.py docs/design/ERD_TV5_QuanLy.svg
+Chạy mặc định: python3 docs/design/ban-goc-39-bang/erd_tv5.py
+Có thể truyền đường dẫn SVG đích làm đối số để kiểm thử ở thư mục tạm.
 Ký hiệu chân quạ: ở mỗi đầu đường nối, (min,max) là số dòng của thực thể ĐÓ ứng với một dòng đầu kia.
 """
 import sys
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 W, H = 2280, 1690
@@ -244,4 +246,5 @@ notes = [
 for i, s in enumerate(notes):
     text(60, 1595 + i * 24, s, 14, "normal", "#555")
 a("</svg>")
-open(sys.argv[1], "w", encoding="utf-8").write("\n".join(out))
+output = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("ERD_TV5_QuanLy.svg")
+output.write_text("\n".join(out), encoding="utf-8", newline="\n")
