@@ -1,0 +1,3247 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ERD Tổng Thể Hệ Thống Đặt Phòng Khách Sạn (25 bảng · 73 FK · TV1–TV5)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --border: #e2e8f0;
+      --ink: #0f172a;
+      --muted: #475569;
+      --tv1: #0f766e; --tv1-bg: #f0fdfa;
+      --tv2: #103766; --tv2-bg: #eff6ff;
+      --tv3: #b45309; --tv3-bg: #fffbeb;
+      --tv4: #047857; --tv4-bg: #ecfdf5;
+      --tv5: #4338ca; --tv5-bg: #eef2ff;
+      --view: #7c3aed; --view-bg: #f5f3ff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg); color: var(--ink);
+      height: 100%; overflow: hidden;
+    }
+    .app { display: flex; flex-direction: column; height: 100vh; width: 100%; }
+    .topbar {
+      background: var(--panel); border-bottom: 1px solid var(--border);
+      padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px; z-index: 20;
+    }
+    .brand-title { font-size: 16px; font-weight: 700; color: #103766; margin: 0; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .flow-tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .tab-btn {
+      border: 1px solid var(--border); background: #f1f5f9; color: #334155;
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: #e2e8f0; }
+    .tab-btn.active {
+      background: #103766; color: #ffffff; border-color: #103766;
+      box-shadow: 0 2px 6px rgba(16, 55, 102, 0.25);
+    }
+
+    .subbar {
+      background: #ffffff; border-bottom: 1px solid var(--border);
+      padding: 7px 16px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 8px; z-index: 15;
+    }
+    .owner-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: #ffffff; color: #334155;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .chip .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .chip.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+    .zoom-controls { display: flex; align-items: center; gap: 6px; }
+    .zbtn {
+      border: 1px solid var(--border); background: #f8fafc; color: #0f172a;
+      padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      cursor: pointer;
+    }
+    .zbtn:hover { background: #e2e8f0; }
+    .zoom-label { font-size: 12px; font-weight: 600; color: var(--muted); min-width: 44px; text-align: center; }
+
+    .workspace { flex: 1; display: flex; min-height: 0; position: relative; }
+    .canvas-area {
+      flex: 1; position: relative; overflow: hidden;
+      background-color: #f8fafc;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+      cursor: grab;
+    }
+    .canvas-area:active { cursor: grabbing; }
+    #erd-svg { width: 100%; height: 100%; display: block; user-select: none; }
+
+    .flow-banner {
+      position: absolute; bottom: 12px; left: 12px; max-width: 580px;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px);
+      border: 1px solid #cbd5e1; border-left: 4px solid #103766;
+      border-radius: 10px; padding: 10px 14px; z-index: 10;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
+      display: none;
+    }
+    .flow-banner.visible { display: block; }
+    .flow-banner-title { font-size: 13px; font-weight: 700; color: #103766; margin-bottom: 4px; }
+    .flow-banner-desc { font-size: 12px; line-height: 1.5; color: #334155; margin-bottom: 8px; }
+    .step-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+    .step-pill {
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; cursor: pointer;
+    }
+    .step-pill.active { background: #103766; color: #ffffff; border-color: #103766; }
+    .step-detail {
+      margin-top: 7px; padding-top: 7px; border-top: 1px dashed #cbd5e1;
+      font-size: 12px; color: #0f172a; line-height: 1.45;
+    }
+
+    .inspector {
+      width: 345px; max-width: 36vw; background: var(--panel);
+      border-left: 1px solid var(--border); display: flex; flex-direction: column;
+      overflow-y: auto; padding: 14px 16px; gap: 12px; z-index: 12;
+    }
+    .ins-header { display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .ins-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #ffffff; }
+    .badge-type { background: #e2e8f0; color: #334155; }
+    .ins-title { font-size: 16px; font-weight: 700; color: var(--ink); word-break: break-word; }
+    .ins-note {
+      font-size: 12px; line-height: 1.5; color: #334155;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px;
+    }
+    .ins-section-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--muted); margin-bottom: 6px;
+    }
+    .col-list { display: flex; flex-direction: column; gap: 4px; }
+    .col-row {
+      display: flex; align-items: center; gap: 8px; font-size: 12px;
+      padding: 4px 7px; border-radius: 6px; background: #f8fafc;
+    }
+    .col-key {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px; font-weight: 700; min-width: 44px; text-align: center;
+      padding: 1px 4px; border-radius: 4px; background: #e2e8f0; color: #1e293b;
+    }
+    .col-key.pk { background: #dbeafe; color: #1e40af; }
+    .col-key.fk { background: #fef3c7; color: #92400e; }
+    .col-key.uk { background: #ede9fe; color: #5b21b6; }
+    .col-name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #0f172a; }
+    .rel-list { display: flex; flex-direction: column; gap: 6px; }
+    .rel-item {
+      font-size: 12px; line-height: 1.4; padding: 6px 8px;
+      border-radius: 6px; border: 1px solid var(--border); background: #ffffff;
+    }
+    .rel-item strong { color: #103766; }
+
+    .entity-g { cursor: pointer; transition: opacity 0.18s ease; }
+    .entity-g.dimmed { opacity: 0.14; }
+    .entity-g.selected .box-border { stroke-width: 2.8 !important; filter: drop-shadow(0 4px 10px rgba(16, 55, 102, 0.25)); }
+    .edge-g { transition: opacity 0.18s ease; }
+    .edge-g.dimmed { opacity: 0.08; }
+    .edge-g.highlight .edge-path { stroke: #103766; stroke-width: 2.2; }
+    .edge-path { fill: none; stroke: #475569; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+    .edge-path.spine-edge { stroke: #103766; stroke-width: 2.1; }
+    .edge-path.view-edge { stroke: #7c3aed; stroke-dasharray: 6 4; stroke-width: 1.6; }
+    .edge-label-bg { fill: #ffffff; fill-opacity: 0.92; }
+    .edge-label { font-family: ui-monospace, monospace; font-size: 10px; fill: #1e293b; }
+    .card-label { font-family: ui-monospace, monospace; font-size: 10px; font-weight: 700; fill: #0f172a; }
+
+    @media (max-width: 900px) {
+      .workspace { flex-direction: column; }
+      .inspector { width: 100%; max-width: 100%; height: 250px; border-left: none; border-top: 1px solid var(--border); }
+      .flow-banner { max-width: calc(100% - 24px); }
+    }
+    .edge-g:not(.spine) .edge-path { opacity: .34; }
+    .edge-g.highlight .edge-path, .edge-g.selected-edge .edge-path { opacity: 1; }
+    .print .inspector, .print .flow-tabs, .print .zoom-controls { display: none; }
+    .col-key { flex-shrink: 0; }
+    .col-name { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div>
+      <h1 class="brand-title">ERD TỔNG THỂ — KHÁCH HÀNG → LƯỢT → ĐƠN → CHẶNG → HÓA ĐƠN → THANH TOÁN</h1>
+      <div class="brand-sub">25 bảng vật lý · 250 cột · 73 FK · Chọn bảng để xem bội số và khóa ngoại</div>
+    </div>
+    <div class="flow-tabs" id="flow-tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-flow="all">Toàn bộ ERD</button>
+      <button type="button" class="tab-btn" data-flow="main">★ Luồng chính</button>
+      <button type="button" class="tab-btn" data-flow="schedule">1. Vận hành &amp; Lịch phòng</button>
+      <button type="button" class="tab-btn" data-flow="change">2. Đổi phòng &amp; BR40/41</button>
+      <button type="button" class="tab-btn" data-flow="checkout">3. Cọc, HĐ Tổng &amp; Thu</button>
+      <button type="button" class="tab-btn" data-flow="inventory">4. Dịch vụ &amp; Phát sinh</button>
+      <button type="button" class="tab-btn" data-flow="audit">5. Vai trò, Sự cố &amp; Audit</button>
+      <button type="button" class="tab-btn" data-flow="package">6. Gói lưu trú &amp; Xác nhận</button>
+    </div>
+  </header>
+
+  <div class="subbar">
+    <div class="owner-filters" id="owner-filters">
+      <button type="button" class="chip active" data-owner="ALL">Tất cả (30)</button>
+      <button type="button" class="chip" data-owner="TV1"><span class="dot" style="background:var(--tv1)"></span>TV1 Khách hàng (2)</button>
+      <button type="button" class="chip" data-owner="TV2"><span class="dot" style="background:var(--tv2)"></span>TV2 Lễ tân (6)</button>
+      <button type="button" class="chip" data-owner="TV3"><span class="dot" style="background:var(--tv3)"></span>TV3 Vận hành (4)</button>
+      <button type="button" class="chip" data-owner="TV4"><span class="dot" style="background:var(--tv4)"></span>TV4 Thu ngân (7)</button>
+      <button type="button" class="chip" data-owner="TV5"><span class="dot" style="background:var(--tv5)"></span>TV5 Quản lý (11)</button>
+    </div>
+    <div class="zoom-controls">
+      <button type="button" class="zbtn" id="btn-zoom-out">−</button>
+      <span class="zoom-label" id="zoom-pct">100%</span>
+      <button type="button" class="zbtn" id="btn-zoom-in">+</button>
+      <button type="button" class="zbtn" id="btn-fit">Vừa khung</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div class="canvas-area" id="canvas-area">
+      <div class="flow-banner" id="flow-banner">
+        <div class="flow-banner-title" id="fb-title"></div>
+        <div class="flow-banner-desc" id="fb-desc"></div>
+        <div class="step-pills" id="fb-steps"></div>
+        <div class="step-detail" id="fb-step-detail"></div>
+      </div>
+      <svg id="erd-svg" width="100%" height="100%" role="img" aria-label="Sơ đồ ERD tổng thể 25 bảng · 73 FK">
+        <g id="viewport">
+          <g id="lanes-layer"></g>
+          <g id="edges-layer"></g>
+          <g id="nodes-layer"></g>
+        </g>
+      </svg>
+    </div>
+
+    <aside class="inspector" id="inspector">
+      <div class="ins-header">
+        <div class="ins-badges" id="ins-badges"></div>
+        <div class="ins-title" id="ins-title">DON_DAT_PHONG</div>
+      </div>
+      <div class="ins-note" id="ins-note"></div>
+      <div>
+        <div class="ins-section-title">Cấu trúc thuộc tính (PK / UK / FK / ?)</div>
+        <div class="col-list" id="ins-cols"></div>
+      </div>
+      <div>
+        <div class="ins-section-title">Quan hệ Crow's Foot liên kết</div>
+        <div class="rel-list" id="ins-rels"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const OWNER_META = {
+  TV1:  { name: 'TV1 · Khách hàng', color: '#0f766e', bg: '#f0fdfa' },
+  TV2:  { name: 'TV2 · Lễ tân', color: '#103766', bg: '#eff6ff' },
+  TV3:  { name: 'TV3 · Vận hành', color: '#b45309', bg: '#fffbeb' },
+  TV4:  { name: 'TV4 · Thu ngân', color: '#047857', bg: '#ecfdf5' },
+  TV5:  { name: 'TV5 · Quản lý', color: '#4338ca', bg: '#eef2ff' },
+  VIEW: { name: 'VIEW dẫn xuất', color: '#7c3aed', bg: '#f5f3ff' }
+};
+
+// 6 stage columns left-to-right along the main spine
+const STAGES = [
+  {
+    "num": "1",
+    "title": "KHÁCH HÀNG & DANH MỤC",
+    "x": 25,
+    "w": 270,
+    "color": "#0f766e"
+  },
+  {
+    "num": "2",
+    "title": "LƯỢT LƯU TRÚ & PHÒNG",
+    "x": 375,
+    "w": 270,
+    "color": "#103766"
+  },
+  {
+    "num": "3",
+    "title": "ĐƠN ĐẶT PHÒNG & XÁC NHẬN",
+    "x": 725,
+    "w": 280,
+    "color": "#103766"
+  },
+  {
+    "num": "4",
+    "title": "CHẶNG LƯU TRÚ & VẬN HÀNH",
+    "x": 1085,
+    "w": 280,
+    "color": "#103766"
+  },
+  {
+    "num": "5",
+    "title": "HÓA ĐƠN PHÒNG & DỊCH VỤ",
+    "x": 1445,
+    "w": 280,
+    "color": "#047857"
+  },
+  {
+    "num": "6",
+    "title": "THANH TOÁN & QUẢN TRỊ",
+    "x": 1805,
+    "w": 305,
+    "color": "#047857"
+  }
+];
+
+// Các bảng vật lý từ DDL bản tinh gọn.
+const NODES = [
+  {
+    "id": "KHACH_HANG",
+    "owner": "TV1",
+    "type": "Bảng vật lý",
+    "x": 25,
+    "w": 270,
+    "y": 76,
+    "spine": true,
+    "cols": [
+      [
+        "PK",
+        "ma_khach · int"
+      ],
+      [
+        "",
+        "ho_ten · nvarchar(150)"
+      ],
+      [
+        "UK",
+        "so_dien_thoai · varchar(20)"
+      ],
+      [
+        "UK",
+        "email · nvarchar(254) ?"
+      ],
+      [
+        "UK",
+        "so_giay_to · nvarchar(50) ?"
+      ],
+      [
+        "UK",
+        "sql_login · sysname ?"
+      ],
+      [
+        "",
+        "trang_thai · varchar(20)"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "HANG_PHONG",
+    "owner": "TV5",
+    "type": "Bảng vật lý",
+    "x": 25,
+    "w": 270,
+    "y": 283.5,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_hang · int"
+      ],
+      [
+        "",
+        "ten_hang · nvarchar(100)"
+      ],
+      [
+        "",
+        "mo_ta · nvarchar(500) ?"
+      ],
+      [
+        "",
+        "trang_thai · varchar(20)"
+      ],
+      [
+        "",
+        "gia_co_so_dem · decimal(19,0)"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "LICH_NGAY_LE",
+    "owner": "TV5",
+    "type": "Bảng vật lý",
+    "x": 25,
+    "w": 270,
+    "y": 663.5,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ngay_le · date"
+      ],
+      [
+        "",
+        "ten_dip_le · nvarchar(150)"
+      ],
+      [
+        "",
+        "nguon_lich · nvarchar(250)"
+      ],
+      [
+        "FK",
+        "ma_nv_xac_nhan · int"
+      ],
+      [
+        "",
+        "luc_xac_nhan · datetime2(0)"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "GOI_LUU_TRU",
+    "owner": "TV5",
+    "type": "Bảng vật lý",
+    "x": 25,
+    "w": 270,
+    "y": 836,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_goi · int"
+      ],
+      [
+        "FK",
+        "ma_hang · int"
+      ],
+      [
+        "",
+        "ten_goi · nvarchar(150)"
+      ],
+      [
+        "",
+        "phien_ban · int"
+      ],
+      [
+        "",
+        "so_dem_co_dinh · int ?"
+      ],
+      [
+        "",
+        "gia_goi · decimal(19, 0)"
+      ],
+      [
+        "",
+        "trang_thai_mo_ban · varchar(20)"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "CHI_TIET_GOI",
+    "owner": "TV5",
+    "type": "Bảng vật lý",
+    "x": 25,
+    "w": 270,
+    "y": 1043.5,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_goi · int"
+      ],
+      [
+        "PK",
+        "ma_dich_vu · int"
+      ],
+      [
+        "",
+        "so_luong_kem · decimal(12, 3) ?"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "LUOT_LUU_TRU",
+    "owner": "TV2",
+    "type": "Bảng vật lý",
+    "x": 375,
+    "w": 270,
+    "y": 76,
+    "spine": true,
+    "cols": [
+      [
+        "PK",
+        "ma_luot · int"
+      ],
+      [
+        "FK",
+        "ma_khach · int"
+      ],
+      [
+        "",
+        "che_do_thanh_toan · varchar(5) ?"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "LUOT_GIU_PHONG",
+    "owner": "TV2",
+    "type": "Bảng vật lý",
+    "x": 375,
+    "w": 270,
+    "y": 213.5,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_giu · int"
+      ],
+      [
+        "FK",
+        "ma_don · int"
+      ],
+      [
+        "FK",
+        "ma_phong · int"
+      ],
+      [
+        "",
+        "ngay_den_giu · date"
+      ],
+      [
+        "",
+        "ngay_di_giu · date"
+      ],
+      [
+        "FK",
+        "ma_le_tan · int"
+      ],
+      [
+        "",
+        "luc_giu · datetime2(0)"
+      ],
+      [
+        "FK",
+        "ma_goi · int ?"
+      ],
+      [
+        "",
+        "don_gia_dem_da_bao · decimal(19, 0) ?"
+      ],
+      [
+        "",
+        "muc_coc_da_bao · decimal(19, 0)"
+      ],
+      [
+        "",
+        "luc_khach_dong_y · datetime2(0) ?"
+      ],
+      [
+        "",
+        "gio_dong_som · datetime2(0) ?"
+      ],
+      [
+        "",
+        "ly_do_ket_thuc · varchar(50) ?"
+      ],
+      [
+        "",
+        "gia_goi_da_bao · decimal(19, 0) ?"
+      ],
+      [
+        "",
+        "so_dem_le_da_bao · int"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "PHONG",
+    "owner": "TV5",
+    "type": "Bảng vật lý",
+    "x": 375,
+    "w": 270,
+    "y": 549.5,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_phong · int"
+      ],
+      [
+        "UK",
+        "so_phong · nvarchar(20)"
+      ],
+      [
+        "FK",
+        "ma_hang · int"
+      ],
+      [
+        "",
+        "trang_thai_kinh_doanh · varchar(20)"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "PHAN_HOI",
+    "owner": "TV1",
+    "type": "Bảng vật lý",
+    "x": 375,
+    "w": 270,
+    "y": 698.5,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_phan_hoi · int"
+      ],
+      [
+        "FK",
+        "ma_luot · int ?"
+      ],
+      [
+        "FK",
+        "ma_don · int ?"
+      ],
+      [
+        "",
+        "noi_dung · nvarchar(2000)"
+      ],
+      [
+        "",
+        "luc_gui · datetime2(0)"
+      ],
+      [
+        "FK",
+        "ma_nv_xu_ly · int ?"
+      ],
+      [
+        "",
+        "luc_tiep_nhan · datetime2(0) ?"
+      ],
+      [
+        "",
+        "ket_qua_xu_ly · nvarchar(2000) ?"
+      ],
+      [
+        "",
+        "luc_ket_thuc · datetime2(0) ?"
+      ],
+      [
+        "FK",
+        "ma_su_co · int ?"
+      ]
+    ],
+    "note": "Nguồn XOR: mã lượt hoặc mã đơn. Khi chỉ ghi đơn, lượt suy được qua DON_DAT_PHONG."
+  },
+  {
+    "id": "BOI_THUONG_SU_CO",
+    "owner": "TV5",
+    "type": "Bảng vật lý",
+    "x": 375,
+    "w": 270,
+    "y": 958.5,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_boi_thuong · int"
+      ],
+      [
+        "FK",
+        "ma_phan_hoi · int ?"
+      ],
+      [
+        "FK",
+        "ma_don_truc_tiep · int ?"
+      ],
+      [
+        "",
+        "loai_ho_tro · varchar(12)"
+      ],
+      [
+        "",
+        "gia_tri · decimal(19, 0)"
+      ],
+      [
+        "UK",
+        "ma_voucher · varchar(100) ?"
+      ],
+      [
+        "",
+        "ly_do · nvarchar(1000)"
+      ],
+      [
+        "",
+        "trang_thai · varchar(20)"
+      ],
+      [
+        "FK",
+        "ma_nv_duyet · int ?"
+      ],
+      [
+        "",
+        "luc_duyet · datetime2(0) ?"
+      ],
+      [
+        "FK",
+        "ma_su_co · int ?"
+      ],
+      [
+        "FK",
+        "ma_doi_phong · int ?"
+      ]
+    ],
+    "note": "Căn cứ chính XOR: sự cố, lần đổi hoặc phản hồi. Chỉ lưu đơn trực tiếp nếu chưa suy được đơn từ nguồn."
+  },
+  {
+    "id": "DON_DAT_PHONG",
+    "owner": "TV2",
+    "type": "Bảng vật lý",
+    "x": 725,
+    "w": 280,
+    "y": 76,
+    "spine": true,
+    "cols": [
+      [
+        "PK",
+        "ma_don · int"
+      ],
+      [
+        "FK",
+        "ma_luot · int"
+      ],
+      [
+        "FK",
+        "ma_hang · int"
+      ],
+      [
+        "",
+        "ngay_den · date"
+      ],
+      [
+        "",
+        "ngay_di · date"
+      ],
+      [
+        "",
+        "trang_thai · varchar(24)"
+      ],
+      [
+        "FK",
+        "ma_phong_du_kien · int ?"
+      ],
+      [
+        "",
+        "thoi_diem_dong · datetime2(0) ?"
+      ],
+      [
+        "",
+        "ly_do_dong · varchar(50) ?"
+      ],
+      [
+        "FK",
+        "ma_nv_dong · int ?"
+      ],
+      [
+        "",
+        "hinh_thuc_tinh_gia · varchar(12) ?"
+      ],
+      [
+        "",
+        "loai_ky_ap_dung · varchar(12) ?"
+      ],
+      [
+        "",
+        "mien_coc_ap_dung · bit ?"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "XAC_NHAN_DON",
+    "owner": "TV2",
+    "type": "Bảng vật lý",
+    "x": 725,
+    "w": 280,
+    "y": 388.5,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_xac_nhan · int"
+      ],
+      [
+        "",
+        "lan_xac_nhan · int"
+      ],
+      [
+        "FK",
+        "ma_giu · int ?"
+      ],
+      [
+        "FK",
+        "ma_doi_phong · int ?"
+      ],
+      [
+        "",
+        "luc_xac_nhan · datetime2(0)"
+      ],
+      [
+        "FK",
+        "ma_nv_xac_nhan · int"
+      ],
+      [
+        "",
+        "gio_check_in_thong_bao · datetime2(0)"
+      ],
+      [
+        "FK",
+        "ma_goi · int ?"
+      ],
+      [
+        "",
+        "don_gia_dem_chot · decimal(19, 0) ?"
+      ],
+      [
+        "",
+        "tong_gia_chot · decimal(19, 0)"
+      ],
+      [
+        "",
+        "muc_coc_chot · decimal(19, 0)"
+      ],
+      [
+        "",
+        "tang_dich_vu · bit"
+      ]
+    ],
+    "note": "Nguồn XOR: ma_giu cho lần đầu hoặc ma_doi_phong cho lần sau. Đọc đơn qua v_XacNhanTheoDon."
+  },
+  {
+    "id": "DOI_PHONG",
+    "owner": "TV2",
+    "type": "Bảng vật lý",
+    "x": 725,
+    "w": 280,
+    "y": 683.5,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_doi_phong · int"
+      ],
+      [
+        "FK",
+        "ma_don · int"
+      ],
+      [
+        "FK",
+        "ma_su_co · int ?"
+      ],
+      [
+        "",
+        "loai_yeu_cau · varchar(24)"
+      ],
+      [
+        "",
+        "mo_ta_nhu_cau · nvarchar(1000) ?"
+      ],
+      [
+        "",
+        "luc_tao · datetime2(0)"
+      ],
+      [
+        "FK",
+        "ma_phong_dich · int ?"
+      ],
+      [
+        "",
+        "tu_ngay · date ?"
+      ],
+      [
+        "",
+        "den_ngay · date ?"
+      ],
+      [
+        "FK",
+        "ma_goi · int ?"
+      ],
+      [
+        "",
+        "don_gia_dem_bao · decimal(19,0) ?"
+      ],
+      [
+        "",
+        "gia_goi_bao · decimal(19,0) ?"
+      ],
+      [
+        "FK",
+        "ma_nv_bao · int ?"
+      ],
+      [
+        "",
+        "luc_bao · datetime2(0) ?"
+      ],
+      [
+        "",
+        "phan_hoi · varchar(10) ?"
+      ],
+      [
+        "",
+        "luc_phan_hoi · datetime2(0) ?"
+      ],
+      [
+        "",
+        "ket_qua · varchar(16) ?"
+      ],
+      [
+        "FK",
+        "ma_nv_xu_ly · int ?"
+      ],
+      [
+        "",
+        "luc_xu_ly · datetime2(0) ?"
+      ],
+      [
+        "",
+        "ly_do_that_bai · nvarchar(1000) ?"
+      ]
+    ],
+    "note": "Một lần yêu cầu đang chờ hoặc tối đa một đích đã chọn. Khi đổi thất bại, giữ phòng cũ."
+  },
+  {
+    "id": "KHOAN_COC",
+    "owner": "TV4",
+    "type": "Bảng vật lý",
+    "x": 725,
+    "w": 280,
+    "y": 1118.5,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_coc · int"
+      ],
+      [
+        "FK",
+        "ma_don · int"
+      ],
+      [
+        "UK",
+        "ma_giao_dich_coc · varchar(100)"
+      ],
+      [
+        "",
+        "so_tien_nhan · decimal(19, 0)"
+      ],
+      [
+        "",
+        "phuong_thuc · varchar(24)"
+      ],
+      [
+        "",
+        "luc_nhan · datetime2(0)"
+      ],
+      [
+        "FK",
+        "ma_nv_nhan · int"
+      ],
+      [
+        "",
+        "da_dung_vao_tong · bit"
+      ],
+      [
+        "UK",
+        "ma_qt_dong_don · varchar(100) ?"
+      ],
+      [
+        "",
+        "luc_qt_dong_don · datetime2(0) ?"
+      ],
+      [
+        "FK",
+        "ma_nv_qt_dong_don · int ?"
+      ],
+      [
+        "",
+        "tien_hoan_dong_don · decimal(19,0) ?"
+      ],
+      [
+        "UK",
+        "ma_chung_tu_hoan_dong_don · varchar(100) ?"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "CHANG_LUU_TRU",
+    "owner": "TV2",
+    "type": "Bảng vật lý",
+    "x": 1085,
+    "w": 280,
+    "y": 76,
+    "spine": true,
+    "cols": [
+      [
+        "PK",
+        "ma_chang · int"
+      ],
+      [
+        "FK",
+        "ma_don · int"
+      ],
+      [
+        "FK",
+        "ma_phong · int"
+      ],
+      [
+        "",
+        "tu_dem · date"
+      ],
+      [
+        "",
+        "den_dem · date"
+      ],
+      [
+        "",
+        "don_gia_ap_dung · decimal(19, 0) ?"
+      ],
+      [
+        "",
+        "gio_vao_thuc_te · datetime2(0)"
+      ],
+      [
+        "",
+        "gio_ra_thuc_te · datetime2(0) ?"
+      ],
+      [
+        "",
+        "hinh_thuc_bat_dau · varchar(16)"
+      ],
+      [
+        "FK",
+        "ma_nv_mo · int"
+      ],
+      [
+        "FK",
+        "ma_nv_dong · int ?"
+      ],
+      [
+        "",
+        "luc_lap_hd · datetime2(0) ?"
+      ],
+      [
+        "FK",
+        "ma_nv_chot · int ?"
+      ],
+      [
+        "",
+        "luc_chot · datetime2(0) ?"
+      ],
+      [
+        "",
+        "luc_gan_tong · datetime2(0) ?"
+      ],
+      [
+        "UK",
+        "ma_chung_tu_phong · nvarchar(100) ?"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "PHAT_SINH_CHANG",
+    "owner": "TV3",
+    "type": "Bảng vật lý",
+    "x": 1085,
+    "w": 280,
+    "y": 430,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_phat_sinh · int"
+      ],
+      [
+        "FK",
+        "ma_chang · int"
+      ],
+      [
+        "FK",
+        "ma_dich_vu · int"
+      ],
+      [
+        "",
+        "so_luong · decimal(12, 3)"
+      ],
+      [
+        "",
+        "don_gia_ap_dung · decimal(19, 0)"
+      ],
+      [
+        "",
+        "thuoc_goi · bit"
+      ],
+      [
+        "",
+        "tinh_phi · bit"
+      ],
+      [
+        "",
+        "thoi_diem_su_dung · datetime2(0)"
+      ],
+      [
+        "FK",
+        "ma_nv_ghi_nhan · int"
+      ],
+      [
+        "",
+        "trang_thai · varchar(24)"
+      ],
+      [
+        "",
+        "luc_xac_nhan · datetime2(0) ?"
+      ],
+      [
+        "FK",
+        "ma_xac_nhan_phu_thu · int ?"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "VAN_HANH_PHONG",
+    "owner": "TV3",
+    "type": "Bảng vật lý",
+    "x": 1085,
+    "w": 280,
+    "y": 712,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_phieu_vh · int"
+      ],
+      [
+        "FK",
+        "ma_phong · int ?"
+      ],
+      [
+        "FK",
+        "ma_phong_dich · int ?"
+      ],
+      [
+        "FK",
+        "ma_chang · int ?"
+      ],
+      [
+        "FK",
+        "ma_chang_dich · int ?"
+      ],
+      [
+        "FK",
+        "ma_su_co · int ?"
+      ],
+      [
+        "FK",
+        "ma_phieu_ban_giao · int ?"
+      ],
+      [
+        "FK",
+        "ma_nv_lap · int"
+      ],
+      [
+        "",
+        "luc_lap · datetime2(0)"
+      ],
+      [
+        "",
+        "lan_ban_giao · int ?"
+      ],
+      [
+        "",
+        "luc_ban_giao · datetime2(0) ?"
+      ],
+      [
+        "",
+        "ngay_doi_lich · date ?"
+      ],
+      [
+        "",
+        "loai_chan · varchar(16) ?"
+      ],
+      [
+        "",
+        "tu_ngay · date ?"
+      ],
+      [
+        "",
+        "den_ngay · date ?"
+      ],
+      [
+        "",
+        "trang_thai · varchar(20) ?"
+      ],
+      [
+        "FK",
+        "ma_nv_phu_trach · int ?"
+      ],
+      [
+        "FK",
+        "ma_nv_hoan_tat · int ?"
+      ],
+      [
+        "",
+        "luc_hoan_tat · datetime2(0) ?"
+      ],
+      [
+        "",
+        "ghi_chu · nvarchar(1000) ?"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "SU_CO_PHONG",
+    "owner": "TV3",
+    "type": "Bảng vật lý",
+    "x": 1085,
+    "w": 280,
+    "y": 1138,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_su_co · int"
+      ],
+      [
+        "FK",
+        "ma_phong · int"
+      ],
+      [
+        "FK",
+        "ma_nv_ghi_nhan · int"
+      ],
+      [
+        "",
+        "thoi_diem_ghi_nhan · datetime2(0)"
+      ],
+      [
+        "",
+        "mo_ta · nvarchar(1000)"
+      ],
+      [
+        "",
+        "trang_thai · varchar(24)"
+      ],
+      [
+        "FK",
+        "ma_nv_quyet_dinh · int ?"
+      ],
+      [
+        "",
+        "luc_quyet_dinh · datetime2(0) ?"
+      ],
+      [
+        "",
+        "noi_dung_quyet_dinh · nvarchar(2000) ?"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "DICH_VU",
+    "owner": "TV3",
+    "type": "Bảng vật lý",
+    "x": 1085,
+    "w": 280,
+    "y": 1366,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_dich_vu · int"
+      ],
+      [
+        "",
+        "ten_dich_vu · nvarchar(150)"
+      ],
+      [
+        "",
+        "don_vi_tinh · nvarchar(30)"
+      ],
+      [
+        "",
+        "co_tinh_phi · bit"
+      ],
+      [
+        "",
+        "gia_hien_hanh · decimal(19, 0) ?"
+      ],
+      [
+        "",
+        "trang_thai · varchar(24)"
+      ],
+      [
+        "UK",
+        "ma_nghiep_vu · varchar(32) ?"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "CHI_TIET_HOA_DON_PHONG",
+    "owner": "TV4",
+    "type": "Bảng vật lý",
+    "x": 1445,
+    "w": 280,
+    "y": 266,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_dong_hd · int"
+      ],
+      [
+        "FK",
+        "ma_chang · int"
+      ],
+      [
+        "",
+        "dien_giai · nvarchar(500)"
+      ],
+      [
+        "",
+        "so_luong · decimal(12, 3)"
+      ],
+      [
+        "",
+        "don_gia · decimal(19, 0)"
+      ],
+      [
+        "FK",
+        "ma_phat_sinh · int ?"
+      ],
+      [
+        "FK",
+        "ma_xac_nhan_goi · int ?"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "DIEU_CHINH_HOA_DON",
+    "owner": "TV4",
+    "type": "Bảng vật lý",
+    "x": 1445,
+    "w": 280,
+    "y": 473.5,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_dieu_chinh · int"
+      ],
+      [
+        "FK",
+        "ma_chang · int"
+      ],
+      [
+        "",
+        "so_tien_dieu_chinh · decimal(19, 0)"
+      ],
+      [
+        "",
+        "ly_do · nvarchar(1000)"
+      ],
+      [
+        "FK",
+        "ma_nv_ghi_nhan · int"
+      ],
+      [
+        "",
+        "thoi_diem_ghi_nhan · datetime2(0)"
+      ],
+      [
+        "",
+        "trang_thai · varchar(20)"
+      ],
+      [
+        "FK",
+        "ma_nv_duyet · int ?"
+      ],
+      [
+        "",
+        "thoi_diem_duyet · datetime2(0) ?"
+      ],
+      [
+        "FK",
+        "ma_boi_thuong · int ?"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "NHAN_VIEN",
+    "owner": "TV5",
+    "type": "Bảng vật lý",
+    "x": 1445,
+    "w": 280,
+    "y": 1008.5,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_nhan_vien · int"
+      ],
+      [
+        "",
+        "ho_ten · nvarchar(150)"
+      ],
+      [
+        "UK",
+        "sql_login · sysname ?"
+      ],
+      [
+        "",
+        "trang_thai · varchar(20)"
+      ],
+      [
+        "",
+        "ma_vai_tro · varchar(16)"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  },
+  {
+    "id": "HOA_DON_TONG",
+    "owner": "TV4",
+    "type": "Bảng vật lý",
+    "x": 1805,
+    "w": 305,
+    "y": 76,
+    "spine": true,
+    "cols": [
+      [
+        "PK",
+        "ma_hoa_don_tong · int"
+      ],
+      [
+        "FK",
+        "ma_luot_chung · int ?"
+      ],
+      [
+        "FK",
+        "ma_don_rieng · int ?"
+      ],
+      [
+        "UK",
+        "ma_giao_dich_thanh_toan · varchar(100) ?"
+      ],
+      [
+        "",
+        "luc_lap · datetime2(0)"
+      ],
+      [
+        "",
+        "luc_thanh_toan · datetime2(0) ?"
+      ],
+      [
+        "FK",
+        "ma_nv_lap · int"
+      ],
+      [
+        "UK",
+        "ma_qt_coc · varchar(100) ?"
+      ],
+      [
+        "",
+        "luc_qt_coc · datetime2(0) ?"
+      ],
+      [
+        "FK",
+        "ma_nv_qt_coc · int ?"
+      ],
+      [
+        "",
+        "tien_hoan_coc · decimal(19,0) ?"
+      ],
+      [
+        "",
+        "phi_tra_som_le · decimal(19,0) ?"
+      ],
+      [
+        "",
+        "nguoi_nhan_hoan_coc · nvarchar(150) ?"
+      ],
+      [
+        "UK",
+        "ma_chung_tu_hoan_coc · varchar(100) ?"
+      ]
+    ],
+    "note": "Nguồn XOR: ma_luot_chung (CHUNG) hoặc ma_don_rieng (RIENG). Tổng có thể còn nháp."
+  },
+  {
+    "id": "KHOAN_THU",
+    "owner": "TV4",
+    "type": "Bảng vật lý",
+    "x": 1805,
+    "w": 305,
+    "y": 394,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_khoan_thu · int"
+      ],
+      [
+        "FK",
+        "ma_hoa_don_tong · int ?"
+      ],
+      [
+        "FK",
+        "ma_thu_goc · int ?"
+      ],
+      [
+        "UK",
+        "ma_giao_dich_thu · varchar(100)"
+      ],
+      [
+        "",
+        "loai_thu · varchar(24)"
+      ],
+      [
+        "",
+        "so_tien_thu · decimal(19,0)"
+      ],
+      [
+        "",
+        "phuong_thuc · varchar(24) ?"
+      ],
+      [
+        "",
+        "luc_thu · datetime2(0)"
+      ],
+      [
+        "FK",
+        "ma_nv_thu · int"
+      ],
+      [
+        "",
+        "ten_ben_tra · nvarchar(150) ?"
+      ]
+    ],
+    "note": "Nguồn XOR: khoản thu trỏ vào tổng; hoàn tiền trả trước trỏ vào khoản thu gốc."
+  },
+  {
+    "id": "NHAT_KY_KIEM_TOAN",
+    "owner": "TV5",
+    "type": "Bảng vật lý",
+    "x": 1805,
+    "w": 305,
+    "y": 640,
+    "spine": false,
+    "cols": [
+      [
+        "PK",
+        "ma_nhat_ky · int"
+      ],
+      [
+        "",
+        "thoi_diem · datetime2(0)"
+      ],
+      [
+        "",
+        "tai_khoan_thuc_hien · sysname"
+      ],
+      [
+        "FK",
+        "ma_nhan_vien · int ?"
+      ],
+      [
+        "FK",
+        "ma_khach · int ?"
+      ],
+      [
+        "",
+        "hanh_dong · varchar(50)"
+      ],
+      [
+        "",
+        "doi_tuong · sysname"
+      ],
+      [
+        "",
+        "khoa_ban_ghi · nvarchar(500)"
+      ],
+      [
+        "",
+        "truoc_thay_doi · nvarchar(max) ?"
+      ],
+      [
+        "",
+        "sau_thay_doi · nvarchar(max) ?"
+      ],
+      [
+        "",
+        "ma_lien_ket_giao_dich · varchar(100) ?"
+      ]
+    ],
+    "note": "Tên cột, kiểu dữ liệu và quan hệ theo DDL bản 25 bảng."
+  }
+];
+
+const ROW_H = 17.5, HEAD_H = 25, PAD_B = 7;
+const NODE_MAP = {};
+NODES.forEach(n => {
+  n.h = HEAD_H + n.cols.length * ROW_H + PAD_B;
+  NODE_MAP[n.id] = n;
+});
+
+// Exact relationships aligned with luoc-do-quan-he-tong.md checklist
+const EDGES = [
+  {
+    "id": "FK_GOI_LUU_TRU_HANG_PHONG",
+    "from": "HANG_PHONG",
+    "to": "GOI_LUU_TRU",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "co_cac_goi",
+    "columns": "ma_hang → ma_hang",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_CHI_TIET_GOI_DICH_VU",
+    "from": "DICH_VU",
+    "to": "CHI_TIET_GOI",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "dv_trong_goi",
+    "columns": "ma_dich_vu → ma_dich_vu",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "package"
+    ]
+  },
+  {
+    "id": "FK_CHI_TIET_GOI_GOI_LUU_TRU",
+    "from": "GOI_LUU_TRU",
+    "to": "CHI_TIET_GOI",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "gom_dv_kem",
+    "columns": "ma_goi → ma_goi",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "package"
+    ]
+  },
+  {
+    "id": "FK_LUOT_LUU_TRU_KHACH_HANG",
+    "from": "KHACH_HANG",
+    "to": "LUOT_LUU_TRU",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "tao_luot",
+    "columns": "ma_khach → ma_khach",
+    "isSpine": true,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "main"
+    ]
+  },
+  {
+    "id": "FK_HDT_LUOT",
+    "from": "LUOT_LUU_TRU",
+    "to": "HOA_DON_TONG",
+    "sc": "0,1",
+    "dc": "0,1",
+    "label": "quyet_toan_luot",
+    "columns": "ma_luot_chung → ma_luot",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "main",
+      "checkout"
+    ]
+  },
+  {
+    "id": "FK_HDT_DON",
+    "from": "DON_DAT_PHONG",
+    "to": "HOA_DON_TONG",
+    "sc": "0,1",
+    "dc": "0,1",
+    "label": "ma_don_rieng",
+    "columns": "ma_don_rieng → ma_don",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "main",
+      "checkout"
+    ]
+  },
+  {
+    "id": "FK_HDT_NV",
+    "from": "NHAN_VIEN",
+    "to": "HOA_DON_TONG",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "ma_nv_lap",
+    "columns": "ma_nv_lap → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_THU_HDT",
+    "from": "HOA_DON_TONG",
+    "to": "KHOAN_THU",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_hoa_don_tong",
+    "columns": "ma_hoa_don_tong → ma_hoa_don_tong",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "checkout"
+    ]
+  },
+  {
+    "id": "FK_THU_GOC",
+    "from": "KHOAN_THU",
+    "to": "KHOAN_THU",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_thu_goc",
+    "columns": "ma_thu_goc → ma_khoan_thu",
+    "isSpine": false,
+    "isSelf": true,
+    "flows": [
+      "all",
+      "checkout"
+    ]
+  },
+  {
+    "id": "FK_THU_NV",
+    "from": "NHAN_VIEN",
+    "to": "KHOAN_THU",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "ma_nv_thu",
+    "columns": "ma_nv_thu → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_LICH_NGAY_LE_NV_XAC_NHAN",
+    "from": "NHAN_VIEN",
+    "to": "LICH_NGAY_LE",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "ma_nv_xac_nhan",
+    "columns": "ma_nv_xac_nhan → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_NHAT_KY_KIEM_TOAN_KHACH",
+    "from": "KHACH_HANG",
+    "to": "NHAT_KY_KIEM_TOAN",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "kh_audit",
+    "columns": "ma_khach → ma_khach",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_NHAT_KY_KIEM_TOAN_NHAN_VIEN",
+    "from": "NHAN_VIEN",
+    "to": "NHAT_KY_KIEM_TOAN",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "nv_audit",
+    "columns": "ma_nhan_vien → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "audit"
+    ]
+  },
+  {
+    "id": "FK_PHONG_HANG_PHONG",
+    "from": "HANG_PHONG",
+    "to": "PHONG",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "gom_phong",
+    "columns": "ma_hang → ma_hang",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "schedule"
+    ]
+  },
+  {
+    "id": "FK_DON_DAT_PHONG_HANG_PHONG",
+    "from": "HANG_PHONG",
+    "to": "DON_DAT_PHONG",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "dat_theo_hang",
+    "columns": "ma_hang → ma_hang",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "schedule"
+    ]
+  },
+  {
+    "id": "FK_DON_DAT_PHONG_LUOT_LUU_TRU",
+    "from": "LUOT_LUU_TRU",
+    "to": "DON_DAT_PHONG",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "gom_don",
+    "columns": "ma_luot → ma_luot",
+    "isSpine": true,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "main",
+      "checkout"
+    ]
+  },
+  {
+    "id": "FK_DON_DAT_PHONG_NHAN_VIEN",
+    "from": "NHAN_VIEN",
+    "to": "DON_DAT_PHONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_nv_dong",
+    "columns": "ma_nv_dong → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_DON_DAT_PHONG_PHONG",
+    "from": "PHONG",
+    "to": "DON_DAT_PHONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "xep_du_kien",
+    "columns": "ma_phong_du_kien → ma_phong",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "schedule",
+      "change"
+    ]
+  },
+  {
+    "id": "FK_CHANG_LUU_TRU_DON",
+    "from": "DON_DAT_PHONG",
+    "to": "CHANG_LUU_TRU",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "mo_chang",
+    "columns": "ma_don → ma_don",
+    "isSpine": true,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "main",
+      "schedule",
+      "checkout"
+    ]
+  },
+  {
+    "id": "FK_CHANG_LUU_TRU_NV_DONG",
+    "from": "NHAN_VIEN",
+    "to": "CHANG_LUU_TRU",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_nv_dong",
+    "columns": "ma_nv_dong → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_CHANG_LUU_TRU_NV_MO",
+    "from": "NHAN_VIEN",
+    "to": "CHANG_LUU_TRU",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "ma_nv_mo",
+    "columns": "ma_nv_mo → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_CHANG_LUU_TRU_PHONG",
+    "from": "PHONG",
+    "to": "CHANG_LUU_TRU",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "o_thuc_te",
+    "columns": "ma_phong → ma_phong",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "schedule"
+    ]
+  },
+  {
+    "id": "FK_HOA_DON_PHONG_NV_CHOT",
+    "from": "NHAN_VIEN",
+    "to": "CHANG_LUU_TRU",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_nv_chot",
+    "columns": "ma_nv_chot → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_KHOAN_COC_DON",
+    "from": "DON_DAT_PHONG",
+    "to": "KHOAN_COC",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "nhan_coc",
+    "columns": "ma_don → ma_don",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "checkout"
+    ]
+  },
+  {
+    "id": "FK_KHOAN_COC_NV_NHAN",
+    "from": "NHAN_VIEN",
+    "to": "KHOAN_COC",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "ma_nv_nhan",
+    "columns": "ma_nv_nhan → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_LUOT_GIU_PHONG_DON_DAT_PHONG",
+    "from": "DON_DAT_PHONG",
+    "to": "LUOT_GIU_PHONG",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "giu_tam_30p",
+    "columns": "ma_don → ma_don",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "schedule",
+      "change"
+    ]
+  },
+  {
+    "id": "FK_LUOT_GIU_PHONG_GOI",
+    "from": "GOI_LUU_TRU",
+    "to": "LUOT_GIU_PHONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "bao_gia_goi",
+    "columns": "ma_goi → ma_goi",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "package"
+    ]
+  },
+  {
+    "id": "FK_LUOT_GIU_PHONG_NHAN_VIEN",
+    "from": "NHAN_VIEN",
+    "to": "LUOT_GIU_PHONG",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "ma_le_tan",
+    "columns": "ma_le_tan → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_LUOT_GIU_PHONG_PHONG",
+    "from": "PHONG",
+    "to": "LUOT_GIU_PHONG",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "bi_giu_tam",
+    "columns": "ma_phong → ma_phong",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "schedule",
+      "change"
+    ]
+  },
+  {
+    "id": "FK_SU_CO_PHONG_NHAN_VIEN",
+    "from": "NHAN_VIEN",
+    "to": "SU_CO_PHONG",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "ma_nv_ghi_nhan",
+    "columns": "ma_nv_ghi_nhan → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "audit"
+    ]
+  },
+  {
+    "id": "FK_SU_CO_PHONG_PHONG",
+    "from": "PHONG",
+    "to": "SU_CO_PHONG",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "su_co_tai_phong",
+    "columns": "ma_phong → ma_phong",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "schedule",
+      "change"
+    ]
+  },
+  {
+    "id": "FK_SU_CO_NV_QUYET_DINH",
+    "from": "NHAN_VIEN",
+    "to": "SU_CO_PHONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_nv_quyet_dinh",
+    "columns": "ma_nv_quyet_dinh → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "audit"
+    ]
+  },
+  {
+    "id": "FK_PHAN_HOI_DON",
+    "from": "DON_DAT_PHONG",
+    "to": "PHAN_HOI",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "fk_ghep_luot_don",
+    "columns": "ma_don → ma_don",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_PHAN_HOI_LUOT",
+    "from": "LUOT_LUU_TRU",
+    "to": "PHAN_HOI",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "gui_phan_hoi",
+    "columns": "ma_luot → ma_luot",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_PHAN_HOI_NV_XU_LY",
+    "from": "NHAN_VIEN",
+    "to": "PHAN_HOI",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_nv_xu_ly",
+    "columns": "ma_nv_xu_ly → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "audit"
+    ]
+  },
+  {
+    "id": "FK_PHAN_HOI_SU_CO",
+    "from": "SU_CO_PHONG",
+    "to": "PHAN_HOI",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "gan_su_co",
+    "columns": "ma_su_co → ma_su_co",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "audit"
+    ]
+  },
+  {
+    "id": "FK_VAN_HANH_PHONG_BAN_GIAO",
+    "from": "VAN_HANH_PHONG",
+    "to": "VAN_HANH_PHONG",
+    "sc": "0,1",
+    "dc": "0,1",
+    "label": "don_tu_ban_giao",
+    "columns": "ma_phieu_ban_giao → ma_phieu_vh",
+    "isSpine": false,
+    "isSelf": true,
+    "flows": [
+      "all",
+      "schedule"
+    ]
+  },
+  {
+    "id": "FK_VAN_HANH_PHONG_CHANG",
+    "from": "CHANG_LUU_TRU",
+    "to": "VAN_HANH_PHONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_chang",
+    "columns": "ma_chang → ma_chang",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "schedule"
+    ]
+  },
+  {
+    "id": "FK_VAN_HANH_PHONG_CHANG_DICH",
+    "from": "CHANG_LUU_TRU",
+    "to": "VAN_HANH_PHONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_chang_dich",
+    "columns": "ma_chang_dich → ma_chang",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "schedule"
+    ]
+  },
+  {
+    "id": "FK_VAN_HANH_PHONG_NV_HOAN_TAT",
+    "from": "NHAN_VIEN",
+    "to": "VAN_HANH_PHONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_nv_hoan_tat",
+    "columns": "ma_nv_hoan_tat → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_VAN_HANH_PHONG_NV_LAP",
+    "from": "NHAN_VIEN",
+    "to": "VAN_HANH_PHONG",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "ma_nv_lap",
+    "columns": "ma_nv_lap → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_VAN_HANH_PHONG_NV_PHU_TRACH",
+    "from": "NHAN_VIEN",
+    "to": "VAN_HANH_PHONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_nv_phu_trach",
+    "columns": "ma_nv_phu_trach → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_VAN_HANH_PHONG_PHONG",
+    "from": "PHONG",
+    "to": "VAN_HANH_PHONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_phong",
+    "columns": "ma_phong → ma_phong",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "schedule"
+    ]
+  },
+  {
+    "id": "FK_VAN_HANH_PHONG_PHONG_DICH",
+    "from": "PHONG",
+    "to": "VAN_HANH_PHONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_phong_dich",
+    "columns": "ma_phong_dich → ma_phong",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "schedule"
+    ]
+  },
+  {
+    "id": "FK_VAN_HANH_PHONG_SU_CO",
+    "from": "SU_CO_PHONG",
+    "to": "VAN_HANH_PHONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "tu_su_co_vh",
+    "columns": "ma_su_co → ma_su_co",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "schedule"
+    ]
+  },
+  {
+    "id": "FK_PHAT_SINH_CHANG_CHANG",
+    "from": "CHANG_LUU_TRU",
+    "to": "PHAT_SINH_CHANG",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "phat_sinh_chang",
+    "columns": "ma_chang → ma_chang",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "inventory"
+    ]
+  },
+  {
+    "id": "FK_PHAT_SINH_CHANG_DICH_VU",
+    "from": "DICH_VU",
+    "to": "PHAT_SINH_CHANG",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "nguon_dich_vu",
+    "columns": "ma_dich_vu → ma_dich_vu",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "inventory"
+    ]
+  },
+  {
+    "id": "FK_PHAT_SINH_CHANG_NHAN_VIEN",
+    "from": "NHAN_VIEN",
+    "to": "PHAT_SINH_CHANG",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "ma_nv_ghi_nhan",
+    "columns": "ma_nv_ghi_nhan → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_XAC_NHAN_DON_GOI",
+    "from": "GOI_LUU_TRU",
+    "to": "XAC_NHAN_DON",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "chot_goi_xn",
+    "columns": "ma_goi → ma_goi",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "package"
+    ]
+  },
+  {
+    "id": "FK_XAC_NHAN_DON_NHAN_VIEN",
+    "from": "NHAN_VIEN",
+    "to": "XAC_NHAN_DON",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "ma_nv_xac_nhan",
+    "columns": "ma_nv_xac_nhan → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_XAC_NHAN_GIU",
+    "from": "LUOT_GIU_PHONG",
+    "to": "XAC_NHAN_DON",
+    "sc": "0,1",
+    "dc": "0,1",
+    "label": "xn_tu_giu",
+    "columns": "ma_giu → ma_giu",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "change",
+      "package"
+    ]
+  },
+  {
+    "id": "FK_XAC_NHAN_DOI",
+    "from": "DOI_PHONG",
+    "to": "XAC_NHAN_DON",
+    "sc": "0,1",
+    "dc": "0,1",
+    "label": "ma_doi_phong",
+    "columns": "ma_doi_phong → ma_doi_phong",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "change",
+      "package"
+    ]
+  },
+  {
+    "id": "FK_CHI_TIET_HOA_DON_PHONG_HOA_DON",
+    "from": "CHANG_LUU_TRU",
+    "to": "CHI_TIET_HOA_DON_PHONG",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "ma_chang",
+    "columns": "ma_chang → ma_chang",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_CHI_TIET_HOA_DON_PHONG_PHAT_SINH",
+    "from": "PHAT_SINH_CHANG",
+    "to": "CHI_TIET_HOA_DON_PHONG",
+    "sc": "0,1",
+    "dc": "0,1",
+    "label": "tinh_phi_1_lan",
+    "columns": "ma_phat_sinh → ma_phat_sinh",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "inventory"
+    ]
+  },
+  {
+    "id": "FK_CHI_TIET_HOA_DON_PHONG_XAC_NHAN_GOI",
+    "from": "XAC_NHAN_DON",
+    "to": "CHI_TIET_HOA_DON_PHONG",
+    "sc": "0,1",
+    "dc": "0,1",
+    "label": "tien_goi_1_lan",
+    "columns": "ma_xac_nhan_goi → ma_xac_nhan",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_BOI_THUONG_SU_CO_DON",
+    "from": "DON_DAT_PHONG",
+    "to": "BOI_THUONG_SU_CO",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ap_dung_don",
+    "columns": "ma_don_truc_tiep → ma_don",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_BOI_THUONG_SU_CO_NV_DUYET",
+    "from": "NHAN_VIEN",
+    "to": "BOI_THUONG_SU_CO",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_nv_duyet",
+    "columns": "ma_nv_duyet → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "audit"
+    ]
+  },
+  {
+    "id": "FK_BOI_THUONG_SU_CO_PHAN_HOI",
+    "from": "PHAN_HOI",
+    "to": "BOI_THUONG_SU_CO",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "bt_tu_phan_hoi",
+    "columns": "ma_phan_hoi → ma_phan_hoi",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "audit"
+    ]
+  },
+  {
+    "id": "FK_BT_SU_CO",
+    "from": "SU_CO_PHONG",
+    "to": "BOI_THUONG_SU_CO",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_su_co",
+    "columns": "ma_su_co → ma_su_co",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "audit"
+    ]
+  },
+  {
+    "id": "FK_BT_DOI",
+    "from": "DOI_PHONG",
+    "to": "BOI_THUONG_SU_CO",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_doi_phong",
+    "columns": "ma_doi_phong → ma_doi_phong",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "audit"
+    ]
+  },
+  {
+    "id": "FK_DIEU_CHINH_HOA_DON_BOI_THUONG",
+    "from": "BOI_THUONG_SU_CO",
+    "to": "DIEU_CHINH_HOA_DON",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "dieu_chinh_bt",
+    "columns": "ma_boi_thuong → ma_boi_thuong",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_DIEU_CHINH_HOA_DON_HOA_DON",
+    "from": "CHANG_LUU_TRU",
+    "to": "DIEU_CHINH_HOA_DON",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "ma_chang",
+    "columns": "ma_chang → ma_chang",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_DIEU_CHINH_HOA_DON_NV_DUYET",
+    "from": "NHAN_VIEN",
+    "to": "DIEU_CHINH_HOA_DON",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_nv_duyet",
+    "columns": "ma_nv_duyet → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_DIEU_CHINH_HOA_DON_NV_GHI_NHAN",
+    "from": "NHAN_VIEN",
+    "to": "DIEU_CHINH_HOA_DON",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "ma_nv_ghi_nhan",
+    "columns": "ma_nv_ghi_nhan → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_DOI_DON",
+    "from": "DON_DAT_PHONG",
+    "to": "DOI_PHONG",
+    "sc": "1,1",
+    "dc": "0,N",
+    "label": "ma_don",
+    "columns": "ma_don → ma_don",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "change"
+    ]
+  },
+  {
+    "id": "FK_DOI_SU_CO",
+    "from": "SU_CO_PHONG",
+    "to": "DOI_PHONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_su_co",
+    "columns": "ma_su_co → ma_su_co",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "change",
+      "audit"
+    ]
+  },
+  {
+    "id": "FK_DOI_PHONG_DICH",
+    "from": "PHONG",
+    "to": "DOI_PHONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_phong_dich",
+    "columns": "ma_phong_dich → ma_phong",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "change"
+    ]
+  },
+  {
+    "id": "FK_DOI_GOI",
+    "from": "GOI_LUU_TRU",
+    "to": "DOI_PHONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_goi",
+    "columns": "ma_goi → ma_goi",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "package"
+    ]
+  },
+  {
+    "id": "FK_DOI_NV_BAO",
+    "from": "NHAN_VIEN",
+    "to": "DOI_PHONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_nv_bao",
+    "columns": "ma_nv_bao → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "audit"
+    ]
+  },
+  {
+    "id": "FK_DOI_NV_XU_LY",
+    "from": "NHAN_VIEN",
+    "to": "DOI_PHONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_nv_xu_ly",
+    "columns": "ma_nv_xu_ly → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all",
+      "audit"
+    ]
+  },
+  {
+    "id": "FK_PSC_XN_PHU_THU",
+    "from": "XAC_NHAN_DON",
+    "to": "PHAT_SINH_CHANG",
+    "sc": "0,1",
+    "dc": "0,1",
+    "label": "ma_xac_nhan_phu_thu",
+    "columns": "ma_xac_nhan_phu_thu → ma_xac_nhan",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_COC_NV_DONG_DON",
+    "from": "NHAN_VIEN",
+    "to": "KHOAN_COC",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_nv_qt_dong_don",
+    "columns": "ma_nv_qt_dong_don → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  },
+  {
+    "id": "FK_HDT_NV_QT_COC",
+    "from": "NHAN_VIEN",
+    "to": "HOA_DON_TONG",
+    "sc": "0,1",
+    "dc": "0,N",
+    "label": "ma_nv_qt_coc",
+    "columns": "ma_nv_qt_coc → ma_nhan_vien",
+    "isSpine": false,
+    "isSelf": false,
+    "flows": [
+      "all"
+    ]
+  }
+  ,{"id":"DOC_SUY_TONG_TU_CHANG","from":"HOA_DON_TONG","to":"CHANG_LUU_TRU","sc":"0,1","dc":"0,N","label":"suy khi đã gắn","columns":"Đơn RIÊNG hoặc lượt CHUNG qua v_TongTheoDon","isSpine":true,"isSelf":false,"isView":true,"flows":["all","main"]}
+  ,{"id":"DOC_SUY_TONG_TU_COC","from":"HOA_DON_TONG","to":"KHOAN_COC","sc":"0,1","dc":"0,N","label":"suy khi đã dùng","columns":"Đơn RIÊNG hoặc lượt CHUNG qua v_TongTheoDon","isSpine":true,"isSelf":false,"isView":true,"flows":["all","main"]}
+];
+
+const FLOWS = {
+  "main": {
+    "title": "Luồng đặt và thanh toán",
+    "desc": "Lượt, đơn và chặng nối đến đầu hóa đơn trên chặng rồi hóa đơn tổng.",
+    "nodes": [
+      "KHACH_HANG",
+      "LUOT_LUU_TRU",
+      "DON_DAT_PHONG",
+      "CHANG_LUU_TRU",
+      "HOA_DON_TONG"
+    ],
+    "steps": [
+      {
+        "label": "Quan hệ chính",
+        "focus": [
+          "KHACH_HANG",
+          "LUOT_LUU_TRU",
+          "DON_DAT_PHONG",
+          "CHANG_LUU_TRU",
+          "HOA_DON_TONG"
+        ],
+        "detail": "Lượt, đơn và chặng nối đến hóa đơn phòng rồi hóa đơn tổng."
+      }
+    ]
+  },
+  "schedule": {
+    "title": "Lịch phòng và vận hành",
+    "desc": "Đối chiếu từng nguồn giữ, sử dụng và bảo trì.",
+    "nodes": [
+      "PHONG",
+      "HANG_PHONG",
+      "DON_DAT_PHONG",
+      "LUOT_GIU_PHONG",
+      "CHANG_LUU_TRU",
+      "VAN_HANH_PHONG",
+      "SU_CO_PHONG"
+    ],
+    "steps": [
+      {
+        "label": "Quan hệ chính",
+        "focus": [
+          "PHONG",
+          "HANG_PHONG",
+          "DON_DAT_PHONG",
+          "LUOT_GIU_PHONG",
+          "CHANG_LUU_TRU",
+          "VAN_HANH_PHONG",
+          "SU_CO_PHONG"
+        ],
+        "detail": "Đối chiếu từng nguồn giữ, sử dụng và bảo trì."
+      }
+    ]
+  },
+  "change": {
+    "title": "Đổi phòng và xác nhận",
+    "desc": "Mỗi xác nhận lấy một trong hai nguồn XOR.",
+    "nodes": [
+      "DOI_PHONG",
+      "DON_DAT_PHONG",
+      "XAC_NHAN_DON",
+      "LUOT_GIU_PHONG",
+      "PHONG",
+      "SU_CO_PHONG"
+    ],
+    "steps": [
+      {
+        "label": "Quan hệ chính",
+        "focus": [
+          "DOI_PHONG",
+          "DON_DAT_PHONG",
+          "XAC_NHAN_DON",
+          "LUOT_GIU_PHONG",
+          "PHONG",
+          "SU_CO_PHONG"
+        ],
+        "detail": "Mỗi xác nhận lấy một trong hai nguồn XOR."
+      }
+    ]
+  },
+  "checkout": {
+    "title": "Trả phòng và quyết toán",
+    "desc": "Cấn vào tổng có hóa đơn phòng của đơn đặt cọc.",
+    "nodes": [
+      "DON_DAT_PHONG",
+      "LUOT_LUU_TRU",
+      "CHANG_LUU_TRU",
+      "HOA_DON_TONG",
+      "KHOAN_THU",
+      "KHOAN_COC",
+      "DIEU_CHINH_HOA_DON"
+    ],
+    "steps": [
+      {
+        "label": "Quan hệ chính",
+        "focus": [
+          "DON_DAT_PHONG",
+          "LUOT_LUU_TRU",
+          "CHANG_LUU_TRU",
+          "HOA_DON_TONG",
+          "KHOAN_THU",
+          "KHOAN_COC",
+          "DIEU_CHINH_HOA_DON"
+        ],
+        "detail": "Cấn vào tổng có hóa đơn phòng của đơn đặt cọc."
+      }
+    ]
+  },
+  "inventory": {
+    "title": "Dịch vụ và phát sinh",
+    "desc": "Chỉ dịch vụ tính phí đã xác nhận mới tạo dòng phí.",
+    "nodes": [
+      "DICH_VU",
+      "PHAT_SINH_CHANG",
+      "CHANG_LUU_TRU",
+      "CHI_TIET_HOA_DON_PHONG"
+    ],
+    "steps": [
+      {
+        "label": "Quan hệ chính",
+        "focus": [
+          "DICH_VU",
+          "PHAT_SINH_CHANG",
+          "CHANG_LUU_TRU",
+          "CHI_TIET_HOA_DON_PHONG"
+        ],
+        "detail": "Chỉ dịch vụ tính phí đã xác nhận mới tạo dòng phí."
+      }
+    ]
+  },
+  "audit": {
+    "title": "Vai trò, sự cố và kiểm toán",
+    "desc": "Căn cứ bồi thường chọn đúng một nguồn.",
+    "nodes": [
+      "NHAN_VIEN",
+      "NHAT_KY_KIEM_TOAN",
+      "SU_CO_PHONG",
+      "DOI_PHONG",
+      "PHAN_HOI",
+      "BOI_THUONG_SU_CO"
+    ],
+    "steps": [
+      {
+        "label": "Quan hệ chính",
+        "focus": [
+          "NHAN_VIEN",
+          "NHAT_KY_KIEM_TOAN",
+          "SU_CO_PHONG",
+          "DOI_PHONG",
+          "PHAN_HOI",
+          "BOI_THUONG_SU_CO"
+        ],
+        "detail": "Căn cứ bồi thường chọn đúng một nguồn."
+      }
+    ]
+  },
+  "package": {
+    "title": "Gói lưu trú và xác nhận",
+    "desc": "Tra dịch vụ gói qua bảng nối.",
+    "nodes": [
+      "GOI_LUU_TRU",
+      "CHI_TIET_GOI",
+      "DICH_VU",
+      "XAC_NHAN_DON",
+      "LUOT_GIU_PHONG",
+      "DOI_PHONG"
+    ],
+    "steps": [
+      {
+        "label": "Quan hệ chính",
+        "focus": [
+          "GOI_LUU_TRU",
+          "CHI_TIET_GOI",
+          "DICH_VU",
+          "XAC_NHAN_DON",
+          "LUOT_GIU_PHONG",
+          "DOI_PHONG"
+        ],
+        "detail": "Tra dịch vụ gói qua bảng nối."
+      }
+    ]
+  }
+};
+
+const svgNS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs = {}, parent = null) {
+  const node = document.createElementNS(svgNS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+let currentFlow = 'all';
+let currentStepIdx = -1;
+let currentOwner = 'ALL';
+let selectedNodeId = 'DON_DAT_PHONG';
+let scale = 0.52, panX = 12, panY = 8;
+
+function getAnchor(a, b) {
+  const acx = a.x + a.w / 2, acy = a.y + a.h / 2;
+  const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2;
+  const dx = bcx - acx, dy = bcy - acy;
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    return dx >= 0 ? { x: a.x + a.w, y: acy, dir: [1, 0] } : { x: a.x, y: acy, dir: [-1, 0] };
+  }
+  return dy >= 0 ? { x: acx, y: a.y + a.h, dir: [0, 1] } : { x: acx, y: a.y, dir: [0, -1] };
+}
+
+function drawCrowsFoot(g, pt, dir, card, color) {
+  if (card === 'src' || card === 'VW') return;
+  const [dx, dy] = dir;
+  const px = -dy, py = dx;
+  const mk = (x1, y1, x2, y2) => el('line', { x1, y1, x2, y2, stroke: color, 'stroke-width': 1.4, 'stroke-linecap': 'round' }, g);
+  const { x, y } = pt;
+  if (card === '1,1') {
+    [7, 12].forEach(d => mk(x + dx*d - px*5.5, y + dy*d - py*5.5, x + dx*d + px*5.5, y + dy*d + py*5.5));
+  } else if (card === '0,1') {
+    mk(x + dx*7 - px*5.5, y + dy*7 - py*5.5, x + dx*7 + px*5.5, y + dy*7 + py*5.5);
+    el('circle', { cx: x + dx*14, cy: y + dy*14, r: 3.6, fill: '#ffffff', stroke: color, 'stroke-width': 1.4 }, g);
+  } else if (card === '1,N') {
+    const bx = x + dx*11, by = y + dy*11;
+    mk(bx, by, x + px*6, y + py*6);
+    mk(bx, by, x - px*6, y - py*6);
+    mk(x + dx*13 - px*5.5, y + dy*13 - py*5.5, x + dx*13 + px*5.5, y + dy*13 + py*5.5);
+  } else if (card === '0,N') {
+    const bx = x + dx*11, by = y + dy*11;
+    mk(bx, by, x + px*6, y + py*6);
+    mk(bx, by, x - px*6, y - py*6);
+    el('circle', { cx: x + dx*16, cy: y + dy*16, r: 3.6, fill: '#ffffff', stroke: color, 'stroke-width': 1.4 }, g);
+  }
+}
+
+function renderDiagram() {
+  const lanesLayer = document.getElementById('lanes-layer');
+  const edgesLayer = document.getElementById('edges-layer');
+  const nodesLayer = document.getElementById('nodes-layer');
+  lanesLayer.replaceChildren();
+  edgesLayer.replaceChildren();
+  nodesLayer.replaceChildren();
+
+  STAGES.forEach((st, i) => {
+    el('rect', { x: st.x, y: 16, width: st.w, height: 36, rx: 10, fill: '#ffffff', stroke: st.color, 'stroke-width': 1.5 }, lanesLayer);
+    const t = el('text', { x: st.x + st.w / 2, y: 39, 'text-anchor': 'middle', fill: st.color, 'font-size': 12.5, 'font-weight': 700 }, lanesLayer);
+    t.textContent = `${st.num}. ${st.title}`;
+    if (i < STAGES.length - 1) {
+      const nx = STAGES[i + 1].x;
+      const x1 = st.x + st.w + 8, x2 = nx - 10;
+      el('line', { x1, y1: 34, x2, y2: 34, stroke: '#103766', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, lanesLayer);
+      el('path', { d: `M ${x2 - 7} 28 L ${x2} 34 L ${x2 - 7} 40`, fill: 'none', stroke: '#103766', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, lanesLayer);
+    }
+  });
+
+  const sideCount = {};
+  const edgeAnchors = EDGES.filter(e => !e.isSelf).map(e => {
+    const a = NODE_MAP[e.from], b = NODE_MAP[e.to];
+    const p1 = getAnchor(a, b);
+    const p2 = getAnchor(b, a);
+    const k1 = `${e.from}_${p1.dir[0]}_${p1.dir[1]}`;
+    const k2 = `${e.to}_${p2.dir[0]}_${p2.dir[1]}`;
+    sideCount[k1] = (sideCount[k1] || 0) + 1;
+    sideCount[k2] = (sideCount[k2] || 0) + 1;
+    return { e, a, b, p1, p2, k1, k2 };
+  });
+
+  const sideIdx = {};
+  edgeAnchors.forEach(item => {
+    const { e, a, b, p1, p2, k1, k2 } = item;
+    sideIdx[k1] = (sideIdx[k1] || 0) + 1;
+    sideIdx[k2] = (sideIdx[k2] || 0) + 1;
+    const c1 = sideCount[k1], i1 = sideIdx[k1];
+    const c2 = sideCount[k2], i2 = sideIdx[k2];
+    if (p1.dir[0] !== 0) p1.y = a.y + HEAD_H + ((a.h - HEAD_H) * i1) / (c1 + 1);
+    else p1.x = a.x + (a.w * i1) / (c1 + 1);
+    if (p2.dir[0] !== 0) p2.y = b.y + HEAD_H + ((b.h - HEAD_H) * i2) / (c2 + 1);
+    else p2.x = b.x + (b.w * i2) / (c2 + 1);
+
+    const g = el('g', { class: 'edge-g', 'data-id': e.id, 'data-from': e.from, 'data-to': e.to }, edgesLayer);
+    const s1x = p1.x + p1.dir[0] * 18, s1y = p1.y + p1.dir[1] * 18;
+    const s2x = p2.x + p2.dir[0] * 18, s2y = p2.y + p2.dir[1] * 18;
+    let d;
+    if (p1.dir[0] !== 0 && p2.dir[0] !== 0) {
+      const mx = (s1x + s2x) / 2;
+      d = `M ${p1.x} ${p1.y} L ${mx} ${p1.y} L ${mx} ${p2.y} L ${p2.x} ${p2.y}`;
+    } else if (p1.dir[1] !== 0 && p2.dir[1] !== 0) {
+      const my = (s1y + s2y) / 2;
+      d = `M ${p1.x} ${p1.y} L ${p1.x} ${my} L ${p2.x} ${my} L ${p2.x} ${p2.y}`;
+    } else if (p1.dir[0] !== 0) {
+      d = `M ${p1.x} ${p1.y} L ${p2.x} ${p1.y} L ${p2.x} ${p2.y}`;
+    } else {
+      d = `M ${p1.x} ${p1.y} L ${p1.x} ${p2.y} L ${p2.x} ${p2.y}`;
+    }
+    const cls = e.isView ? 'edge-path view-edge' : (e.isSpine ? 'edge-path spine-edge' : 'edge-path');
+    el('path', { d, class: cls }, g);
+    g.classList.toggle('spine', Boolean(e.isSpine));
+    const col = e.isView ? '#7c3aed' : (e.isSpine ? '#103766' : '#334155');
+    drawCrowsFoot(g, p1, p1.dir, e.sc, col);
+    drawCrowsFoot(g, p2, p2.dir, e.dc, col);
+
+    const lx = (p1.x + p2.x) / 2;
+    const ly = (p1.y + p2.y) / 2 - 4;
+    const lw = e.label.length * 6.0 + 8;
+    if (e.isSpine) el('rect', { x: lx - lw/2, y: ly - 8.5, width: lw, height: 13, rx: 4, class: 'edge-label-bg' }, g);
+    const txt = el('text', { x: lx, y: ly + 1, 'text-anchor': 'middle', class: 'edge-label' }, g);
+    txt.textContent = e.isSpine ? e.label : '';
+
+  });
+
+  // Self-referencing edge (VAN_HANH_PHONG.ma_phieu_ban_giao)
+  EDGES.filter(e => e.isSelf).forEach(e => {
+    const a = NODE_MAP[e.from];
+    const g = el('g', { class: 'edge-g', 'data-id': e.id, 'data-from': e.from, 'data-to': e.to }, edgesLayer);
+    const x0 = a.x + a.w, y1 = a.y + 42, y2 = a.y + 82, xr = x0 + 38;
+    const d = `M ${x0} ${y1} L ${xr} ${y1} L ${xr} ${y2} L ${x0} ${y2}`;
+    el('path', { d, class: 'edge-path' }, g);
+    drawCrowsFoot(g, { x: x0, y: y1 }, [1, 0], e.sc, '#334155');
+    drawCrowsFoot(g, { x: x0, y: y2 }, [1, 0], e.dc, '#334155');
+    const lw = e.label.length * 6.0 + 8;
+    el('rect', { x: xr - lw/2 + 12, y: (y1+y2)/2 - 7, width: lw, height: 0, rx: 4, class: 'edge-label-bg' }, g);
+    const txt = el('text', { x: xr + 12, y: (y1+y2)/2 + 2.5, 'text-anchor': 'middle', class: 'edge-label' }, g);
+    txt.textContent = '';
+  });
+
+  NODES.forEach(n => {
+    const meta = OWNER_META[n.owner];
+    const isView = n.owner === 'VIEW';
+    const g = el('g', { class: 'entity-g', 'data-id': n.id, 'data-owner': n.owner, tabindex: '0' }, nodesLayer);
+
+    el('rect', {
+      x: n.x, y: n.y, width: n.w, height: n.h, rx: 8,
+      fill: isView ? meta.bg : '#ffffff',
+      stroke: meta.color,
+      'stroke-width': n.spine ? 2.2 : 1.5,
+      'stroke-dasharray': isView ? '6 4' : 'none',
+      class: 'box-border'
+    }, g);
+
+    el('rect', { x: n.x, y: n.y, width: n.w, height: HEAD_H, rx: 8, fill: meta.color }, g);
+    el('rect', { x: n.x, y: n.y + HEAD_H - 8, width: n.w, height: 8, fill: meta.color }, g);
+    const titleTxt = el('text', { x: n.x + 9, y: n.y + 16.5, fill: '#ffffff', 'font-size': 11, 'font-weight': 700 }, g);
+    titleTxt.textContent = isView ? `<<VIEW>> ${n.id}` : n.id;
+
+    const ownerBadge = el('text', {
+      x: n.x + n.w - 8, y: n.y + 16.5, fill: 'rgba(255,255,255,0.9)',
+      'text-anchor': 'end', 'font-size': 9.5, 'font-weight': 700, 'font-family': 'ui-monospace, monospace'
+    }, g);
+    ownerBadge.textContent = n.owner;
+
+    el('line', { x1: n.x + 48, y1: n.y + HEAD_H, x2: n.x + 48, y2: n.y + n.h, stroke: '#cbd5e1', 'stroke-width': 1 }, g);
+
+    n.cols.forEach(([k, col], idx) => {
+      const ry = n.y + HEAD_H + idx * ROW_H + 13;
+      if (k) {
+        const kt = el('text', {
+          x: n.x + 24, y: ry, 'text-anchor': 'middle',
+          'font-size': 9.5, 'font-weight': 700, 'font-family': 'ui-monospace, monospace',
+          fill: k.includes('PK') ? '#1e40af' : (k.includes('FK') ? '#92400e' : '#475569')
+        }, g);
+        kt.textContent = k;
+      }
+      const ct = el('text', {
+        x: n.x + 54, y: ry,
+        'font-size': 10.5, 'font-weight': k.includes('PK') ? 700 : 400,
+        'text-decoration': k.includes('PK') ? 'underline' : 'none',
+        'font-family': 'ui-monospace, monospace', fill: '#0f172a'
+      }, g);
+      ct.textContent = col;
+    });
+
+    g.addEventListener('click', ev => { ev.stopPropagation(); selectNode(n.id); });
+    g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectNode(n.id); } });
+  });
+}
+
+function updateTransform() {
+  document.getElementById('viewport').setAttribute('transform', `translate(${panX}, ${panY}) scale(${scale})`);
+  document.getElementById('zoom-pct').textContent = `${Math.round(scale * 100)}%`;
+}
+
+function fitToView() {
+  const area = document.getElementById('canvas-area');
+  const rect = area.getBoundingClientRect();
+  const sx = (rect.width - 20) / 2140;
+  const sy = (rect.height - 20) / 1553;
+  scale = Math.max(0.12, Math.min(1.8, Math.min(sx, sy)));
+  panX = Math.max(6, (rect.width - 2140 * scale) / 2);
+  panY = Math.max(6, (rect.height - 1553 * scale) / 2);
+  updateTransform();
+}
+
+function applyHighlights() {
+  let activeNodes = null;
+  if (currentFlow !== 'all') {
+    const f = FLOWS[currentFlow];
+    activeNodes = new Set(currentStepIdx >= 0 ? f.steps[currentStepIdx].focus : f.nodes);
+  }
+  document.querySelectorAll('.entity-g').forEach(g => {
+    const id = g.dataset.id, owner = g.dataset.owner;
+    let dim = false;
+    if (activeNodes && !activeNodes.has(id)) dim = true;
+    if (currentOwner !== 'ALL' && owner !== currentOwner) dim = true;
+    g.classList.toggle('dimmed', dim);
+    g.classList.toggle('selected', id === selectedNodeId);
+  });
+  document.querySelectorAll('.edge-g').forEach(g => {
+    const from = g.dataset.from, to = g.dataset.to;
+    const edge = EDGES.find(x => x.id === g.dataset.id);
+    let dim = false, hi = false;
+    if (activeNodes) {
+      const both = activeNodes.has(from) && activeNodes.has(to);
+      const inFlow = edge.flows.includes(currentFlow);
+      dim = !(both && (currentStepIdx >= 0 || inFlow));
+      hi = !dim;
+    } else if (currentOwner !== 'ALL') {
+      dim = !(NODE_MAP[from].owner === currentOwner || NODE_MAP[to].owner === currentOwner);
+    } else if (selectedNodeId) {
+      hi = (from === selectedNodeId || to === selectedNodeId);
+    }
+    g.classList.toggle('dimmed', dim);
+    g.classList.toggle('highlight', hi);
+  });
+}
+
+function selectNode(id) {
+  selectedNodeId = id;
+  const n = NODE_MAP[id];
+  if (!n) return;
+  const meta = OWNER_META[n.owner];
+  document.getElementById('ins-title').textContent = n.id;
+  const badges = document.getElementById('ins-badges');
+  badges.replaceChildren();
+  const b1 = document.createElement('span');
+  b1.className = 'badge'; b1.style.background = meta.color; b1.textContent = meta.name;
+  const b2 = document.createElement('span');
+  b2.className = 'badge badge-type'; b2.textContent = n.type;
+  badges.append(b1, b2);
+
+  document.getElementById('ins-note').textContent = n.note;
+
+  const colsEl = document.getElementById('ins-cols');
+  colsEl.replaceChildren();
+  n.cols.forEach(([k, name]) => {
+    const row = document.createElement('div'); row.className = 'col-row';
+    const key = document.createElement('span');
+    key.className = 'col-key' + (k.includes('PK') ? ' pk' : k.includes('FK') ? ' fk' : k.includes('UK') || k.includes('UQ') ? ' uk' : '');
+    key.textContent = k || '—';
+    const cn = document.createElement('span'); cn.className = 'col-name'; cn.textContent = name;
+    row.append(key, cn); colsEl.appendChild(row);
+  });
+
+  const relsEl = document.getElementById('ins-rels');
+  relsEl.replaceChildren();
+  const related = EDGES.filter(e => e.from === id || e.to === id);
+  if (related.length === 0) {
+    const empty = document.createElement('div'); empty.className = 'rel-item';
+    empty.textContent = 'Tra cứu theo ngày lịch (LICH_NGAY_LE) hoặc dẫn xuất.';
+    relsEl.appendChild(empty);
+  } else {
+    related.forEach(e => {
+      const div = document.createElement('div'); div.className = 'rel-item';
+      const strong = document.createElement('strong');
+      strong.textContent = `${e.from} (${e.sc}) — ${e.to} (${e.dc})`;
+      const br = document.createElement('br');
+      const sp = document.createElement('span'); sp.textContent = e.id + ' · ' + e.columns;
+      div.append(strong, br, sp); relsEl.appendChild(div);
+    });
+  }
+  applyHighlights();
+}
+
+function renderFlowBanner() {
+  const banner = document.getElementById('flow-banner');
+  if (currentFlow === 'all') { banner.classList.remove('visible'); return; }
+  const f = FLOWS[currentFlow];
+  banner.classList.add('visible');
+  document.getElementById('fb-title').textContent = f.title;
+  document.getElementById('fb-desc').textContent = f.desc;
+  const stepsEl = document.getElementById('fb-steps');
+  stepsEl.replaceChildren();
+
+  const allPill = document.createElement('button');
+  allPill.type = 'button';
+  allPill.className = 'step-pill' + (currentStepIdx === -1 ? ' active' : '');
+  allPill.textContent = 'Toàn luồng';
+  allPill.addEventListener('click', () => { currentStepIdx = -1; renderFlowBanner(); applyHighlights(); });
+  stepsEl.appendChild(allPill);
+
+  f.steps.forEach((st, idx) => {
+    const p = document.createElement('button');
+    p.type = 'button';
+    p.className = 'step-pill' + (currentStepIdx === idx ? ' active' : '');
+    p.textContent = st.label;
+    p.addEventListener('click', () => {
+      currentStepIdx = idx;
+      if (st.focus.length > 0) selectNode(st.focus[0]);
+      renderFlowBanner();
+      applyHighlights();
+    });
+    stepsEl.appendChild(p);
+  });
+
+  document.getElementById('fb-step-detail').textContent =
+    currentStepIdx >= 0 ? f.steps[currentStepIdx].detail : 'Bấm từng bước phía trên để mô phỏng thứ tự dữ liệu chạy trên sơ đồ.';
+}
+
+document.querySelectorAll('#flow-tabs .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#flow-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFlow = btn.dataset.flow;
+    currentStepIdx = -1;
+    currentOwner = 'ALL';
+    document.querySelectorAll('#owner-filters .chip').forEach(c => c.classList.toggle('active', c.dataset.owner === 'ALL'));
+    renderFlowBanner();
+    applyHighlights();
+  });
+});
+
+document.querySelectorAll('#owner-filters .chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#owner-filters .chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    currentOwner = btn.dataset.owner;
+    applyHighlights();
+  });
+});
+
+const area = document.getElementById('canvas-area');
+let dragging = false, startX = 0, startY = 0;
+area.addEventListener('mousedown', e => {
+  if (e.target.closest('.flow-banner') || e.target.closest('.entity-g')) return;
+  dragging = true; startX = e.clientX - panX; startY = e.clientY - panY;
+});
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  panX = e.clientX - startX; panY = e.clientY - startY;
+  updateTransform();
+});
+window.addEventListener('mouseup', () => { dragging = false; });
+area.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.1 : 0.91;
+  scale = Math.max(0.12, Math.min(1.6, scale * factor));
+  updateTransform();
+}, { passive: false });
+
+document.getElementById('btn-zoom-in').addEventListener('click', () => { scale = Math.min(1.6, scale * 1.15); updateTransform(); });
+document.getElementById('btn-zoom-out').addEventListener('click', () => { scale = Math.max(0.12, scale * 0.87); updateTransform(); });
+document.getElementById('btn-fit').addEventListener('click', fitToView);
+window.addEventListener('resize', fitToView);
+
+const printMode = new URLSearchParams(location.search).has('print');
+if (printMode) document.body.classList.add('print');
+renderDiagram();
+if (!printMode) selectNode('DON_DAT_PHONG');
+fitToView();
+</script>
+</body>
+</html>
