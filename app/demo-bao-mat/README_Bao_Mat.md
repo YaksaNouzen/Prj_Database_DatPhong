@@ -2,7 +2,7 @@
 
 ## 1. Phân quyền trong SSMS
 
-Mở tab **New Query** và chọn `VanDap_Fixture_BaoMat`. Máy đã có DB này; máy khác có thể tạo DB mới cùng tên rồi chạy **001 → 002 → 003** với chế độ mặc định. Chạy toàn bộ `database/van-dap/bo-ba/005_Bao_Mat_Phan_Quyen.sql` trong tab riêng.
+Demo ứng dụng này dùng [bộ SQL lịch sử 39 bảng](https://github.com/YaksaNouzen/Prj_Database_DatPhong/tree/3f8cc5a9195c064e559a1447a1bc792d1a8d3adc/database/van-dap/bo-ba). Để tái lập, lấy 001 → 002 → 003 và [bài phân quyền 005 lịch sử](https://github.com/YaksaNouzen/Prj_Database_DatPhong/blob/3f8cc5a9195c064e559a1447a1bc792d1a8d3adc/database/van-dap/bo-ba/005_Bao_Mat_Phan_Quyen.sql) cùng commit và chọn đúng DB QA 39 bảng. Bài phân quyền của bản hiện hành nằm trong [bộ vấn đáp 25 bảng](../../database/van-dap/bo-ba/README.md).
 
 002 cấp quyền `SELECT` trên đúng view của mỗi vai trò. 004 đóng vai thử:
 

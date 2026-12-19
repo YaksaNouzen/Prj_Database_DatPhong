@@ -6,7 +6,7 @@
 
 1. [Yêu cầu gốc](../requirements.md): đọc nguyên văn BR01–BR41, các ca sử dụng và vai trò liên quan.
 2. [Ma trận minh chứng hiện tại](Minh_Chung_Rang_Buoc_Nghiep_Vu_Chuong_4.md): tra cơ chế, ca đã đạt và khoảng trống từng BR. Nếu yêu cầu cũ không khớp quyết định đã chốt bên dưới, ghi rõ khác biệt và đối chiếu với Đạt, không âm thầm sửa yêu cầu.
-3. [Bộ cài vấn đáp](../../database/van-dap/bo-ba/README.md), [chứng minh 3NF](../../database/van-dap/bo-ba/Chung_Minh_3NF.md), [từ điển dữ liệu](../../database/van-dap/bo-ba/Phu_Luc_Tu_Dien_Du_Lieu.md).
+3. [Bộ cài vấn đáp 39 bảng tại mốc lịch sử](https://github.com/YaksaNouzen/Prj_Database_DatPhong/tree/3f8cc5a9195c064e559a1447a1bc792d1a8d3adc/database/van-dap/bo-ba), [chứng minh 3NF](../../database/van-dap/lich-su-39-bang/Chung_Minh_3NF.md), [từ điển dữ liệu](../../database/van-dap/lich-su-39-bang/Phu_Luc_Tu_Dien_Du_Lieu.md).
 4. [Gói bảo vệ nghiệp vụ](../../database/triggers/000_Bao_Ve_Quy_Tac_Nghiep_Vu.sql) và [các bài QA](../../database/triggers/tests/), ưu tiên tệp tên QA_*. Bài SQL cũ của các TV vẫn là tài liệu tham khảo, không chạy tất cả lên lược đồ mới.
 
 **Điểm xuất phát:** 39 bảng, 298 cột bảng và 94 FK trên SQL Server. Trong ma trận tại lúc bàn giao, 15 BR có ca chính đạt (12 trực tiếp, 2 có khâu lễ tân, 1 dùng đồng hồ QA và có khâu lễ tân); 26 BR được minh chứng một phần. Đây là phân loại bằng chứng, không phải 15 BR được chứng minh mọi nhánh, càng không phải 41/41 đã cưỡng chế. Kết quả nhóm trước: giữ phòng tranh nhau, check-in/no-show mốc 6/12 giờ, xuất kho hai phiên, cọc muộn, đổi phòng, hủy/hoàn cọc, trả sớm và quyết toán. Tiền hoàn trong SQL là chứng từ, không chứng minh đã chuyển tiền qua ngân hàng.
@@ -21,7 +21,7 @@
 
 ## 3. Dựng và chạy lại
 
-Tạo nhánh từ commit của bản bàn giao và lưu SHA vào báo cáo. Dùng SQL Server/SSMS hoặc sqlcmd có quyền tạo **DB thử**. Với mỗi ca có ghi, dựng một DB trống mới dạng `VanDap_Fixture_BR_Ch4QA_<ma>`; không trộn các ca dùng cùng dữ liệu mẫu. Không dùng DB demo, benchmark hay DB làm việc thật; không xóa DB của người khác. Chạy F5 cả tệp, cùng đúng DB, mỗi tệp một kết nối/tab nếu dùng SSMS, theo thứ tự:
+Tái lập phần này từ worktree riêng tại [commit lịch sử 3f8cc5a](https://github.com/YaksaNouzen/Prj_Database_DatPhong/tree/3f8cc5a9195c064e559a1447a1bc792d1a8d3adc). Đường dẫn bộ cài trong lệnh dưới đây tính từ worktree 39 bảng. Bộ vấn đáp hiện hành dùng thiết kế 25 bảng. Dùng SQL Server/SSMS hoặc sqlcmd có quyền tạo **DB thử**. Với mỗi ca có ghi, dựng một DB trống mới dạng `VanDap_Fixture_BR_Ch4QA_<ma>`; không trộn các ca dùng cùng dữ liệu mẫu. Không dùng DB demo, benchmark hay DB làm việc thật; không xóa DB của người khác. Chạy F5 cả tệp, cùng đúng DB, mỗi tệp một kết nối/tab nếu dùng SSMS, theo thứ tự:
 
 1. `database/van-dap/bo-ba/001_Luoc_Do_Chung.sql` — bảng, khóa, chỉ mục nền và lớp đọc.
 2. `002_Du_Lieu_Mau.sql` — giữ chế độ mặc định, không bật benchmark.

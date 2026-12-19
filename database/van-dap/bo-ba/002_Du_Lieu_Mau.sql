@@ -1,930 +1,505 @@
-﻿-- 002 | Nạp dữ liệu mẫu sau 001 trên cùng DB. Bấm F5 toàn tệp. Mặc định nạp fixture.
--- Để đo, dùng DB mới dành riêng cho đo hiệu năng và đặt @Benchmark=1. Sau đó mở 003 ở tab riêng.
--- Mục lục theo TV và loại. Ctrl+F dấu [mã] để tới mục.
--- Dùng chung | Chỉ mục tạm | TMP-IX_Khach_stt | IX_Khach_stt — Tra khóa stt của bảng tạm #Khach khi sinh dữ liệu đo.
--- Dùng chung | Chỉ mục tạm | TMP-IX_Luot_n | IX_Luot_n — Tra khóa n của bảng tạm #Luot khi sinh dữ liệu đo.
--- Dùng chung | Chỉ mục tạm | TMP-IX_Mau_luot | IX_Mau_luot — Tra khóa ma_luot của bảng tạm #Mau khi sinh dữ liệu đo.
--- Dùng chung | Chỉ mục tạm | TMP-IX_Phong_stt | IX_Phong_stt — Tra khóa stt của bảng tạm #Phong khi sinh dữ liệu đo.
--- Dùng chung | Dữ liệu | SEED-1047 | Seed 1047 — Nạp một phần dữ liệu nghiệp vụ theo thứ tự FK.
--- Dùng chung | Dữ liệu | SEED-1249 | Seed 1249 — Nạp một phần dữ liệu nghiệp vụ theo thứ tự FK.
--- Dùng chung | Dữ liệu | SEED-1415 | Seed 1415 — Nạp một phần dữ liệu nghiệp vụ theo thứ tự FK.
--- Dùng chung | Dữ liệu | SEED-1568 | Seed 1568 — Nạp một phần dữ liệu nghiệp vụ theo thứ tự FK.
--- Dùng chung | Dữ liệu | SEED-1715 | Seed 1715 — Nạp một phần dữ liệu nghiệp vụ theo thứ tự FK.
--- Dùng chung | Dữ liệu | SEED-1745 | Seed 1745 — Sinh dữ liệu lớn trên DB benchmark.
-SET NOEXEC OFF;
-GO
+﻿-- 002 | HotelBooking 25-v3. DEMO Dream Hotel giả lập hoặc BENCHMARK lịch sử tổng hợp.
+-- Sau 001, trước 003. Chọn @Nap=1 và F5 trên đúng DB QA trống.
+-- Có thể đặt @NgayMoc cố định. Các câu đọc dùng 12:00 ngày demo theo giờ Việt Nam.
+-- Giả định 65 phòng (30/22/13), dựa trên mô hình demo bản 30. Không phải số liệu khách sạn đã xác minh.
+-- Tên khách, giao dịch, lịch lễ, giá và công suất dưới đây là dữ liệu giả.
+-- Cọc kỳ lễ là số được duyệt giả cho từng fixture. Chưa quyết định cơ sở tính cọc BR22.
+-- Mức nhận phòng muộn là giá thử riêng, không dùng để minh họa phí trả phòng muộn.
+-- Ca ghi quyết toán CHUNG lẫn nhóm cọc, trả sớm và rollback chạy bằng 007 trên DB QA khác.
+-- BENCHMARK dùng DB mới riêng. Dữ liệu lịch sử 10.400 kỳ đặt và 104.000 sự kiện audit, không dùng để suy công suất khách sạn.
+DECLARE @Nap bit=0;
+DECLARE @CheDo varchar(12)='DEMO';
+DECLARE @NgayMoc date=CONVERT(date,SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time');
+IF @Nap=0
+BEGIN
+    PRINT N'002: đặt @Nap=1 trên DB QA trống đã chạy 001 bản 25-v3.';
+    RETURN;
+END;
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
 SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 SET ANSI_PADDING ON;
 SET ANSI_WARNINGS ON;
-SET ARITHABORT ON;
 SET CONCAT_NULL_YIELDS_NULL ON;
+SET ARITHABORT ON;
 SET NUMERIC_ROUNDABORT OFF;
-SET QUOTED_IDENTIFIER ON;
-SET XACT_ABORT ON;
-DECLARE @Benchmark bit=0;
-IF DB_ID() <= 4 OR @@TRANCOUNT <> 0 OR @Benchmark IS NULL
- OR NOT EXISTS(SELECT 1 FROM sys.extended_properties
-   WHERE class=0 AND name=N'VanDap.Schema' AND CONVERT(nvarchar(100),value)=N'VD-3NF-2')
- OR (SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0)<>39
- OR EXISTS(SELECT 1 FROM sys.foreign_keys WHERE is_disabled=1 OR is_not_trusted=1)
- OR EXISTS(SELECT 1 FROM sys.check_constraints WHERE is_disabled=1 OR is_not_trusted=1)
-BEGIN
- RAISERROR(N'002 cần lược đồ hợp lệ do 001 tạo và không được có giao dịch đang mở.',16,1);
- SET NOEXEC ON;
-END;
-DECLARE @lock int, @rows bit=0, @query nvarchar(max);
+IF @CheDo IS NULL OR @CheDo NOT IN ('DEMO','BENCHMARK') OR @NgayMoc IS NULL OR @NgayMoc NOT BETWEEN '19900101' AND '20990101'
+ THROW 56300,N'Chọn mốc ngày trong khoảng 1990–2099.',1;
+IF DB_ID()<=4 OR DB_NAME()=N'App_test' OR @@TRANCOUNT<>0 OR (2 & @@OPTIONS)=2
+ OR (SELECT COUNT(*) FROM sys.tables WHERE schema_id=SCHEMA_ID('dbo'))<>25
+ OR NOT EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'HotelBooking.VanDap.Schema' AND CONVERT(nvarchar(40),value)=N'25-v3')
+ THROW 56301,N'Cần DB QA riêng có đúng lược đồ 001 bản 25-v3, chạy ngoài giao dịch.',1;
+DECLARE @Goc date=DATEADD(day,CASE WHEN @CheDo='DEMO' THEN -90 ELSE -805 END,@NgayMoc);
+DECLARE @SoDonMongDoi int=CASE WHEN @CheDo='DEMO' THEN 1100 ELSE 10400 END;
+DECLARE @Trua datetime2(0)=DATEADD(hour,12,CONVERT(datetime2(0),@NgayMoc));
+DECLARE @HomNay datetime2(0)=CONVERT(datetime2(0),@NgayMoc),@Lock int;
+DECLARE @QL int,@LT int,@TN int,@VH int;
+DECLARE @Cafe int,@DonPhong int,@DonSanBay int,@PhiMuon int,@PhiLe int;
 BEGIN TRY
  BEGIN TRAN;
- EXEC @lock=sys.sp_getapplock @Resource=N'VanDap.002',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=5000;
- IF @lock<0 THROW 53921,N'Một phiên khác đang khởi tạo 002.',1;
- IF EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'VanDap.002')
-    THROW 53922,N'002 đã bắt đầu trước đó. Dùng DB mới để dựng lại.',1;
- SELECT @query=STRING_AGG(CONVERT(nvarchar(max),N'IF EXISTS(SELECT 1 FROM '+QUOTENAME(SCHEMA_NAME(schema_id))+N'.'+QUOTENAME(name)+N') SET @rows=1;'),NCHAR(10))
- FROM sys.tables WHERE is_ms_shipped=0;
- EXEC sys.sp_executesql @query,N'@rows bit OUTPUT',@rows OUTPUT;
- IF @rows=1 THROW 53923,N'DB đã có dữ liệu. Dùng DB mới để dựng lại.',1;
- EXEC sys.sp_addextendedproperty @name=N'VanDap.002',@value=N'Da bat dau';
- EXEC sys.sp_addextendedproperty @name=N'VanDap.002.Benchmark',@value=@Benchmark;
+ EXEC @Lock=sys.sp_getapplock @Resource=N'HotelBooking:VD25:002', @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000;
+ IF @Lock<0 THROW 56302,N'Đang có phiên nạp dữ liệu khác.',1;
+ IF EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name IN(N'HotelBooking.VanDap.002',N'HotelBooking.VanDap.003'))
+ OR EXISTS(SELECT 1 FROM sys.dm_db_partition_stats s JOIN sys.tables t ON t.object_id=s.object_id WHERE s.index_id IN(0,1) AND s.row_count>0)
+ THROW 56303,N'Nạp một lần, trên DB chưa có dữ liệu và chưa cài 003.',1;
+
+ -- Dùng chung | Danh mục và mã giả. Thứ tự hạng do map seed, độc lập với giá.
+ INSERT dbo.NHAN_VIEN(ho_ten,trang_thai,ma_vai_tro,sql_login)
+ VALUES(N'Đỗ An · quản lý','HOAT_DONG','QUAN_LY',N'demo_ql'),
+       (N'Trần Minh · lễ tân','HOAT_DONG','LE_TAN',N'demo_lt'),
+       (N'Nguyễn Vy · thu ngân','HOAT_DONG','THU_NGAN',N'demo_tn'),
+       (N'Lê Linh · vận hành','HOAT_DONG','VAN_HANH',N'demo_vh');
+ SELECT @QL=MAX(CASE WHEN ma_vai_tro='QUAN_LY' THEN ma_nhan_vien END),
+        @LT=MAX(CASE WHEN ma_vai_tro='LE_TAN' THEN ma_nhan_vien END),
+        @TN=MAX(CASE WHEN ma_vai_tro='THU_NGAN' THEN ma_nhan_vien END),
+        @VH=MAX(CASE WHEN ma_vai_tro='VAN_HANH' THEN ma_nhan_vien END)
+ FROM dbo.NHAN_VIEN;
+
+ INSERT dbo.HANG_PHONG(ten_hang,trang_thai,gia_co_so_dem)
+ VALUES(N'Deluxe Studio','MO_BAN',1350000),
+       (N'Deluxe Studio Cityview','MO_BAN',1650000),
+       (N'Executive Balcony Studio','MO_BAN',2450000);
+ DECLARE @Hang TABLE(bac int PRIMARY KEY,ma_hang int NOT NULL,don_gia int NOT NULL);
+ INSERT @Hang
+ SELECT CASE ten_hang WHEN N'Deluxe Studio' THEN 1 WHEN N'Deluxe Studio Cityview' THEN 2 ELSE 3 END,
+        ma_hang,gia_co_so_dem
+ FROM dbo.HANG_PHONG;
+
+ INSERT dbo.DICH_VU(ten_dich_vu,don_vi_tinh,co_tinh_phi,gia_hien_hanh,trang_thai,ma_nghiep_vu)
+ VALUES(N'Bữa sáng','suat',1,150000,'HOAT_DONG',NULL),(N'Dọn căn hộ','lan',0,NULL,'HOAT_DONG',NULL),
+       (N'Đưa đón sân bay','chuyen',1,400000,'HOAT_DONG',NULL),
+       (N'Phí nhận phòng muộn (mức thử)','lan',1,200000,'HOAT_DONG','NHAN_PHONG_MUON'),
+       (N'Phụ thu đêm lễ','dem',1,200000,'HOAT_DONG','PHU_THU_NGAY_LE');
+ SELECT @Cafe=MAX(CASE WHEN ten_dich_vu=N'Bữa sáng' THEN ma_dich_vu END),
+        @DonPhong=MAX(CASE WHEN ten_dich_vu=N'Dọn căn hộ' THEN ma_dich_vu END),
+        @DonSanBay=MAX(CASE WHEN ten_dich_vu=N'Đưa đón sân bay' THEN ma_dich_vu END),
+        @PhiMuon=MAX(CASE WHEN ma_nghiep_vu='NHAN_PHONG_MUON' THEN ma_dich_vu END),
+        @PhiLe=MAX(CASE WHEN ma_nghiep_vu='PHU_THU_NGAY_LE' THEN ma_dich_vu END)
+ FROM dbo.DICH_VU;
+ INSERT dbo.GOI_LUU_TRU(ma_hang,ten_goi,phien_ban,so_dem_co_dinh,gia_goi,trang_thai_mo_ban)
+ SELECT ma_hang,N'Gói studio 2 đêm',1,2,don_gia*2-100000,'MO_BAN' FROM @Hang;
+ INSERT dbo.CHI_TIET_GOI(ma_goi,ma_dich_vu,so_luong_kem)
+ SELECT ma_goi,s.ma_dich_vu,s.sl FROM dbo.GOI_LUU_TRU CROSS JOIN (VALUES(@Cafe,2),(@DonPhong,1)) s(ma_dich_vu,sl);
+
+ -- TV2 | 65 phòng chia 3 hạng. Dùng khóa tự sinh, không gán ID cố định.
+ WITH ChuSo(n) AS (SELECT n FROM(VALUES(0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) d(n))
+ SELECT a.n*10+b.n+1 AS stt INTO #DanhPhong FROM ChuSo a CROSS JOIN ChuSo b WHERE a.n*10+b.n<65;
+ INSERT dbo.PHONG(so_phong,ma_hang,trang_thai_kinh_doanh)
+ SELECT CONCAT(N'DR-',RIGHT(CONCAT('00',p.stt),2)),h.ma_hang,'DANG_KINH_DOANH'
+ FROM #DanhPhong p JOIN @Hang h ON h.bac=CASE WHEN p.stt<=30 THEN 1 WHEN p.stt<=52 THEN 2 ELSE 3 END;
+ CREATE TABLE #Lich(
+  id int NOT NULL PRIMARY KEY,stt_phong int NOT NULL,vi_tri int NOT NULL,
+  ma_phong int NOT NULL,ma_hang int NOT NULL,den date NOT NULL,di date NOT NULL,
+  gia_dem int NOT NULL,ma_nhom int NOT NULL,che_do varchar(5) NOT NULL,trang_thai varchar(24) NOT NULL,
+  ma_goi int NULL,gia_goi int NULL,loai_ky varchar(12) NOT NULL DEFAULT('THUONG'),so_dem_le int NOT NULL DEFAULT(0),
+  mien bit NOT NULL DEFAULT(0),ma_don int NULL,ma_chang int NULL,ma_tong int NULL);
+ IF @CheDo='DEMO'
+ BEGIN
+  WITH Mau AS(
+   SELECT vi_tri,so_dem,SUM(so_dem+1+vi_tri%2) OVER(ORDER BY vi_tri ROWS UNBOUNDED PRECEDING)-so_dem-1-vi_tri%2 khoang
+   FROM (VALUES(1,1),(2,2),(3,3),(4,4),(5,5),(6,9),(7,1),(8,2),(9,3),(10,4),(11,5),(12,9),(13,2),(14,3),(15,8),(16,1)) t(vi_tri,so_dem)
+  )
+  INSERT #Lich(id,stt_phong,vi_tri,ma_phong,ma_hang,den,di,gia_dem,ma_nhom,che_do,trang_thai)
+  SELECT k.id,d.stt,m.vi_tri,p.ma_phong,p.ma_hang,DATEADD(day,m.khoang+(d.stt-1)%4,@Goc),
+         DATEADD(day,m.khoang+(d.stt-1)%4+m.so_dem,@Goc),h.don_gia,
+         CASE WHEN d.stt=2 AND m.vi_tri=4 THEN 103 WHEN d.stt=5 AND m.vi_tri=1 THEN 401 ELSE k.id END,
+         CASE WHEN (d.stt=1 AND m.vi_tri=3) OR (d.stt=2 AND m.vi_tri=4) THEN 'CHUNG' ELSE 'RIENG' END,'DA_TRA'
+  FROM #DanhPhong d JOIN dbo.PHONG p ON p.so_phong=CONCAT(N'DR-',RIGHT(CONCAT('00',d.stt),2))
+  JOIN @Hang h ON p.ma_hang=h.ma_hang CROSS JOIN Mau m
+  CROSS APPLY(VALUES(d.stt*100+m.vi_tri)) k(id) WHERE m.vi_tri<16 OR d.stt<=20;
+
+  -- Nhãn fixture: đơn còn ở, đơn đặt mới, no-show đúng mốc 02:00 và giữ gần hết.
+  INSERT #Lich(id,stt_phong,vi_tri,ma_phong,ma_hang,den,di,gia_dem,ma_nhom,che_do,trang_thai)
+  SELECT 30001+v.n,d.stt,0,p.ma_phong,p.ma_hang,DATEADD(day,v.lech,@NgayMoc),
+         DATEADD(day,v.lech+v.dem,@NgayMoc),h.don_gia,30001+v.n,'RIENG',v.trang_thai
+  FROM (VALUES(0,1,-1,4,'DANG_O'),(1,53,-2,5,'DANG_O'),(2,44,3,4,'DA_XAC_NHAN')) v(n,phong,lech,dem,trang_thai)
+  JOIN #DanhPhong d ON d.stt=v.phong JOIN dbo.PHONG p ON p.so_phong=CONCAT(N'DR-',RIGHT(CONCAT('00',d.stt),2))
+  JOIN @Hang h ON p.ma_hang=h.ma_hang;
+  WITH So AS (SELECT a.stt+65*b.n AS n FROM #DanhPhong a CROSS JOIN (VALUES(0),(1)) b(n) WHERE a.stt+65*b.n<=102)
+  INSERT #Lich(id,stt_phong,vi_tri,ma_phong,ma_hang,den,di,gia_dem,ma_nhom,che_do,trang_thai)
+  SELECT 30100+s.n,d.stt,0,p.ma_phong,p.ma_hang,DATEADD(day,v.lech,@NgayMoc),DATEADD(day,v.lech+CASE WHEN s.n<=55 THEN 4 ELSE 2 END,@NgayMoc),h.don_gia,
+         30100+s.n,'RIENG',CASE WHEN s.n<=30 THEN 'DA_HUY' WHEN s.n<=55 THEN 'NO_SHOW'
+              WHEN s.n=56 THEN 'DA_XAC_NHAN' WHEN s.n IN(58,59) THEN 'CHO_LE_TAN_XAC_NHAN' WHEN s.n<=92 THEN 'CHO_XEP' ELSE 'CHO_KHACH_XAC_NHAN' END
+  FROM So s JOIN #DanhPhong d ON d.stt=1+(s.n*9)%65
+  JOIN dbo.PHONG p ON p.so_phong=CONCAT(N'DR-',RIGHT(CONCAT('00',d.stt),2)) JOIN @Hang h ON p.ma_hang=h.ma_hang
+  CROSS APPLY(VALUES(CASE WHEN s.n<=30 THEN -8-s.n%70 WHEN s.n<=55 THEN -3-s.n%3 WHEN s.n=56 THEN 0 ELSE 8+s.n%10 END)) v(lech);
+
+  -- Các ngày trong lịch thử thuộc demo. Nếu kỳ chạm lễ thì cả kỳ lấy biểu lễ.
+  -- Ngày lễ giả. Báo tiền cơ sở và phụ thu riêng. Số đêm lễ được chụp tại lượt giữ.
+  INSERT dbo.LICH_NGAY_LE(ngay_le,ten_dip_le,nguon_lich,ma_nv_xac_nhan,luc_xac_nhan)
+  SELECT DATEADD(day,v.lech,@Goc),v.ten,N'Lịch giả của đồ án',@QL,@Goc
+  FROM (VALUES(0,N'Lễ thử kỳ một đêm'),(5,N'Lễ thử kỳ hai đêm cân bằng'),
+              (30,N'Lễ thử ngày 1'),(31,N'Lễ thử ngày 2'),(65,N'Lễ thử ngày lẻ')) v(lech,ten);
+  UPDATE l SET loai_ky='LE',so_dem_le=dem.le
+  FROM #Lich l
+  CROSS APPLY(
+    SELECT COUNT(*) le
+    FROM dbo.LICH_NGAY_LE n
+    WHERE n.ngay_le>=l.den AND n.ngay_le<l.di) dem
+  WHERE dem.le>0;
+
+  UPDATE l SET ma_goi=g.ma_goi,gia_goi=g.gia_goi FROM #Lich l JOIN dbo.GOI_LUU_TRU g ON g.ma_hang=l.ma_hang AND g.so_dem_co_dinh=2
+   WHERE l.trang_thai='DA_TRA' AND l.vi_tri IN(2,8,13) AND l.stt_phong%5=0 AND l.loai_ky='THUONG';
+  INSERT dbo.GOI_LUU_TRU(ma_hang,ten_goi,phien_ban,so_dem_co_dinh,gia_goi,trang_thai_mo_ban)
+  SELECT ma_hang,N'Gói studio 5 đêm',1,5,don_gia*5-200000,'MO_BAN' FROM @Hang WHERE bac=3;
+  INSERT dbo.CHI_TIET_GOI(ma_goi,ma_dich_vu,so_luong_kem)
+  SELECT ma_goi,@Cafe,5 FROM dbo.GOI_LUU_TRU WHERE ten_goi=N'Gói studio 5 đêm';
+  UPDATE l SET ma_goi=g.ma_goi,gia_goi=g.gia_goi FROM #Lich l
+  JOIN dbo.GOI_LUU_TRU g ON g.ma_hang=l.ma_hang AND g.so_dem_co_dinh=5 WHERE l.id=30002;
+ END
+ ELSE
+ BEGIN
+    -- Mỗi phòng có 160 kỳ. Mỗi kỳ 4 đêm và một đêm trống; lệch 0–2 ngày giữa các phòng.
+    WITH ChuSo(n) AS (
+        SELECT n FROM (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) v(n)
+    ), Ky(n) AS (
+        SELECT a.n+10*b.n+100*c.n
+        FROM ChuSo a CROSS JOIN ChuSo b CROSS JOIN ChuSo c
+        WHERE a.n+10*b.n+100*c.n<160
+    )
+    INSERT #Lich(id,stt_phong,vi_tri,ma_phong,ma_hang,den,di,gia_dem,ma_nhom,che_do,trang_thai)
+    SELECT k.id,d.stt,q.n,p.ma_phong,p.ma_hang,k.den,DATEADD(day,4,k.den),
+           h.don_gia,k.id,'RIENG','DA_TRA'
+    FROM #DanhPhong d
+    JOIN dbo.PHONG p ON p.so_phong=CONCAT(N'DR-',RIGHT(CONCAT('00',d.stt),2))
+    JOIN @Hang h ON h.ma_hang=p.ma_hang
+    CROSS JOIN Ky q
+    CROSS APPLY(VALUES(100000+d.stt+65*q.n,DATEADD(day,5*q.n+(d.stt-1)%3,@Goc))) k(id,den);
+ END;
+
+ UPDATE #Lich SET mien=CASE WHEN loai_ky='THUONG' AND (DATEDIFF(day,den,di)<=2 OR stt_phong%3=0) THEN 1 ELSE 0 END;
+
+ -- TV1/TV2 | Khách giả, lượt, đơn, giữ, xác nhận và cọc. Cụm CHUNG có hai phòng khác ngày trả.
+ CREATE TABLE #Nhom(ma_nhom int PRIMARY KEY,che_do varchar(5) NOT NULL,ma_khach int NULL,ma_luot int NULL);
+ INSERT #Nhom(ma_nhom,che_do) SELECT ma_nhom,MIN(che_do) FROM #Lich GROUP BY ma_nhom;
+ INSERT dbo.KHACH_HANG(ho_ten,so_dien_thoai,email,trang_thai)
+ SELECT CONCAT(t.ho,N' ',t.ten,N' (giả ',n.ma_nhom,N')'),
+        CONCAT('0000',RIGHT(CONCAT('00000000',n.ma_nhom),8)),CONCAT('dream-demo-',n.ma_nhom,'@example.invalid'),'HOAT_DONG'
+ FROM #Nhom n CROSS APPLY(SELECT ho,ten FROM(VALUES(0,N'Nguyễn',N'An'),(1,N'Trần',N'Minh'),
+  (2,N'Lê',N'Linh'),(3,N'Phạm',N'Vy'),(4,N'Bùi',N'Hà'),(5,N'Đỗ',N'Thảo')) k(i,ho,ten) WHERE k.i=n.ma_nhom%6) t;
+ UPDATE n SET ma_khach=k.ma_khach FROM #Nhom n JOIN dbo.KHACH_HANG k ON k.email=CONCAT('dream-demo-',n.ma_nhom,'@example.invalid');
+ INSERT dbo.LUOT_LUU_TRU(ma_khach,che_do_thanh_toan) SELECT ma_khach,che_do FROM #Nhom;
+ UPDATE n SET ma_luot=l.ma_luot FROM #Nhom n JOIN dbo.LUOT_LUU_TRU l ON l.ma_khach=n.ma_khach;
+ DECLARE @DonMap TABLE(id int PRIMARY KEY,ma_don int NOT NULL);
+ MERGE dbo.DON_DAT_PHONG AS d USING (SELECT l.*,n.ma_luot FROM #Lich l JOIN #Nhom n ON n.ma_nhom=l.ma_nhom) AS l ON 1=0
+ WHEN NOT MATCHED THEN INSERT (ma_luot,ma_hang,ngay_den,ngay_di,trang_thai,ma_phong_du_kien,thoi_diem_dong,ly_do_dong,ma_nv_dong,
+                               hinh_thuc_tinh_gia,loai_ky_ap_dung,mien_coc_ap_dung)
+ VALUES (l.ma_luot,l.ma_hang,l.den,l.di,l.trang_thai,
+         CASE WHEN l.trang_thai NOT IN('CHO_XEP','CHO_LE_TAN_XAC_NHAN') THEN l.ma_phong END,
+         CASE l.trang_thai WHEN 'DA_TRA' THEN DATEADD(hour,12,CONVERT(datetime2(0),l.di))
+              WHEN 'DA_HUY' THEN DATEADD(hour,-50,CONVERT(datetime2(0),l.den))
+              WHEN 'NO_SHOW' THEN DATEADD(hour,26,CONVERT(datetime2(0),l.den)) END,
+         CASE l.trang_thai WHEN 'DA_TRA' THEN 'DA_BAN_GIAO' WHEN 'DA_HUY' THEN 'KHACH_HUY' WHEN 'NO_SHOW' THEN 'NO_SHOW_02H' END,
+         CASE WHEN l.trang_thai IN('DA_TRA','DA_HUY','NO_SHOW') THEN @LT END,
+         CASE WHEN l.trang_thai IN('CHO_XEP','CHO_LE_TAN_XAC_NHAN','CHO_KHACH_XAC_NHAN') THEN NULL
+              WHEN l.ma_goi IS NULL THEN 'THEO_DEM' ELSE 'THEO_GOI' END,
+         CASE WHEN l.trang_thai NOT IN('CHO_XEP','CHO_LE_TAN_XAC_NHAN','CHO_KHACH_XAC_NHAN') THEN l.loai_ky END,
+         CASE WHEN l.trang_thai NOT IN('CHO_XEP','CHO_LE_TAN_XAC_NHAN','CHO_KHACH_XAC_NHAN') THEN l.mien END)
+ OUTPUT l.id,inserted.ma_don INTO @DonMap;
+ UPDATE l SET ma_don=m.ma_don FROM #Lich l JOIN @DonMap m ON m.id=l.id;
+ CREATE INDEX IX_Seed_Lich_Don ON #Lich(ma_don);
+ INSERT dbo.LUOT_GIU_PHONG(ma_don,ma_phong,ngay_den_giu,ngay_di_giu,ma_le_tan,luc_giu,ma_goi,don_gia_dem_da_bao,
+                         muc_coc_da_bao,luc_khach_dong_y,gio_dong_som,ly_do_ket_thuc,gia_goi_da_bao,so_dem_le_da_bao)
+ SELECT l.ma_don,l.ma_phong,l.den,l.di,@LT,t.luc,l.ma_goi,CASE WHEN l.ma_goi IS NULL THEN l.gia_dem END,
+        cv.coc,CASE WHEN l.trang_thai<>'CHO_KHACH_XAC_NHAN' THEN DATEADD(minute,5,t.luc) END,
+        CASE WHEN l.trang_thai<>'CHO_KHACH_XAC_NHAN' THEN DATEADD(minute,10,t.luc) END,
+        CASE WHEN l.trang_thai<>'CHO_KHACH_XAC_NHAN' THEN 'XAC_NHAN_DAT' END,l.gia_goi,l.so_dem_le
+ FROM #Lich l
+ CROSS APPLY(VALUES(CASE WHEN trang_thai='CHO_KHACH_XAC_NHAN' THEN DATEADD(minute,CASE WHEN l.id%2=0 THEN -35 ELSE -25 END,@Trua)
+                        ELSE DATEADD(day,CASE WHEN trang_thai<>'DA_HUY' AND mien=1 AND DATEDIFF(day,den,di)>2 THEN -2 ELSE -4 END,CONVERT(datetime2(0),l.den)) END)) t(luc)
+ CROSS APPLY(VALUES(COALESCE(l.gia_goi,l.gia_dem*DATEDIFF(day,l.den,l.di)))) a(tong)
+ CROSS APPLY(VALUES(CASE WHEN l.loai_ky='LE' THEN a.tong+200000*l.so_dem_le WHEN l.mien=1 THEN 0 ELSE a.tong*30/100 END)) cv(coc)
+ WHERE l.trang_thai NOT IN('CHO_XEP','CHO_LE_TAN_XAC_NHAN');
+ INSERT dbo.XAC_NHAN_DON(lan_xac_nhan,ma_giu,luc_xac_nhan,ma_nv_xac_nhan,gio_check_in_thong_bao,ma_goi,
+                         don_gia_dem_chot,tong_gia_chot,muc_coc_chot,tang_dich_vu)
+ SELECT 1,g.ma_giu,g.gio_dong_som,@LT,DATEADD(hour,14,CONVERT(datetime2(0),l.den)),l.ma_goi,g.don_gia_dem_da_bao,
+        COALESCE(l.gia_goi,l.gia_dem*DATEDIFF(day,l.den,l.di))+200000*l.so_dem_le,g.muc_coc_da_bao,
+        CASE WHEN l.ma_goi IS NULL AND l.so_dem_le*2=DATEDIFF(day,l.den,l.di) THEN 1 ELSE 0 END
+ FROM #Lich l JOIN dbo.LUOT_GIU_PHONG g ON g.ma_don=l.ma_don WHERE g.ly_do_ket_thuc='XAC_NHAN_DAT';
+ INSERT dbo.KHOAN_COC(ma_don,ma_giao_dich_coc,so_tien_nhan,phuong_thuc,luc_nhan,ma_nv_nhan)
+ SELECT l.ma_don,CONCAT('DEMO-COC-',l.id),g.muc_coc_da_bao,'CHUYEN_KHOAN',DATEADD(minute,7,g.luc_giu),@TN
+ FROM #Lich l JOIN dbo.LUOT_GIU_PHONG g ON g.ma_don=l.ma_don WHERE g.ly_do_ket_thuc='XAC_NHAN_DAT' AND g.muc_coc_da_bao>0;
+
+ -- TV2/TV4 | Chặng và quyết toán. ID 30001/30002 là hai ca đang ở để diễn giải mốc phí.
+ INSERT dbo.CHANG_LUU_TRU(ma_don,ma_phong,tu_dem,den_dem,don_gia_ap_dung,gio_vao_thuc_te,gio_ra_thuc_te,hinh_thuc_bat_dau,ma_nv_mo,ma_nv_dong)
+ SELECT ma_don,ma_phong,den,di,CASE WHEN ma_goi IS NULL THEN gia_dem END,
+        DATEADD(hour,CASE id WHEN 30001 THEN 18 WHEN 30002 THEN 25 ELSE 14 END,CONVERT(datetime2(0),den)),
+        CASE WHEN trang_thai='DA_TRA' THEN DATEADD(hour,12,CONVERT(datetime2(0),di)) END,'TRUC_TIEP',@LT,
+        CASE WHEN trang_thai='DA_TRA' THEN @LT END
+ FROM #Lich WHERE trang_thai IN('DA_TRA','DANG_O');
+ UPDATE l SET ma_chang=c.ma_chang FROM #Lich l JOIN dbo.CHANG_LUU_TRU c ON c.ma_don=l.ma_don;
+ INSERT dbo.HOA_DON_TONG(ma_luot_chung,ma_don_rieng,luc_lap,ma_nv_lap)
+ SELECT CASE WHEN l.che_do='CHUNG' THEN n.ma_luot END,
+        CASE WHEN l.che_do='RIENG' THEN MIN(l.ma_don) END,
+        DATEADD(hour,CASE WHEN MIN(l.id)=401 THEN -18 ELSE 12 END,CONVERT(datetime2(0),MIN(l.di))),@TN
+ FROM #Lich l JOIN #Nhom n ON n.ma_nhom=l.ma_nhom WHERE l.trang_thai='DA_TRA' GROUP BY n.ma_luot,l.che_do,CASE WHEN l.che_do='RIENG' THEN l.ma_don END;
+ UPDATE l SET ma_tong=t.ma_hoa_don_tong
+ FROM #Lich l JOIN dbo.HOA_DON_TONG t ON t.ma_don_rieng=l.ma_don
+ WHERE l.che_do='RIENG';
+ UPDATE l SET ma_tong=t.ma_hoa_don_tong
+ FROM #Lich l JOIN #Nhom n ON n.ma_nhom=l.ma_nhom
+ JOIN dbo.HOA_DON_TONG t ON t.ma_luot_chung=n.ma_luot
+ WHERE l.che_do='CHUNG';
+ CREATE INDEX IX_Seed_Lich_Chang ON #Lich(ma_chang);
+ -- TV4 | Lập chứng từ trên chặng trước khi nạp chi tiết, điều chỉnh và gắn tổng.
+ UPDATE c SET luc_lap_hd=DATEADD(hour,12,CONVERT(datetime2(0),l.di)),
+              ma_chung_tu_phong=CONCAT(N'DEMO-HD-P-',l.id)
+ FROM dbo.CHANG_LUU_TRU c
+ JOIN #Lich l ON l.ma_chang=c.ma_chang
+ WHERE l.trang_thai='DA_TRA';
+
+ INSERT dbo.CHI_TIET_HOA_DON_PHONG(ma_chang,dien_giai,so_luong,don_gia,ma_xac_nhan_goi)
+ SELECT l.ma_chang,CASE WHEN l.ma_goi IS NULL THEN N'Tiền phòng theo đêm' ELSE N'Tiền gói đã chốt' END,
+        CASE WHEN l.ma_goi IS NULL THEN DATEDIFF(day,l.den,l.di) ELSE 1 END,COALESCE(l.gia_goi,l.gia_dem),
+        CASE WHEN l.ma_goi IS NOT NULL THEN x.ma_xac_nhan END
+ FROM #Lich l
+ JOIN dbo.v_XacNhanTheoDon x ON x.ma_don=l.ma_don AND x.lan_xac_nhan=1
+ WHERE l.trang_thai='DA_TRA';
+
+ -- Một phát sinh mỗi lần xác nhận có phụ thu, số lượng = số đêm lễ đã báo.
+ INSERT dbo.PHAT_SINH_CHANG(ma_chang,ma_dich_vu,so_luong,don_gia_ap_dung,thuoc_goi,tinh_phi,
+                           thoi_diem_su_dung,ma_nv_ghi_nhan,trang_thai,luc_xac_nhan,ma_xac_nhan_phu_thu)
+ SELECT l.ma_chang,@PhiLe,g.so_dem_le_da_bao,200000,0,1,
+        c.gio_vao_thuc_te,@LT,'DA_XAC_NHAN',c.gio_vao_thuc_te,x.ma_xac_nhan
+ FROM #Lich l
+ JOIN dbo.CHANG_LUU_TRU c ON c.ma_chang=l.ma_chang
+ JOIN dbo.v_XacNhanTheoDon x ON x.ma_don=l.ma_don AND x.lan_xac_nhan=1
+ JOIN dbo.LUOT_GIU_PHONG g ON g.ma_giu=x.ma_giu
+ WHERE g.so_dem_le_da_bao>0;
+
+ INSERT dbo.PHAT_SINH_CHANG(ma_chang,ma_dich_vu,so_luong,don_gia_ap_dung,thuoc_goi,tinh_phi,
+                           thoi_diem_su_dung,ma_nv_ghi_nhan,trang_thai,luc_xac_nhan)
+ SELECT c.ma_chang,@DonSanBay,1,400000,0,1,
+        DATEADD(hour,1,c.gio_vao_thuc_te),@VH,'DA_XAC_NHAN',DATEADD(hour,1,c.gio_vao_thuc_te)
+ FROM #Lich l
+ JOIN dbo.CHANG_LUU_TRU c ON c.ma_chang=l.ma_chang
+ WHERE l.id=301;
+
+ INSERT dbo.CHI_TIET_HOA_DON_PHONG(ma_chang,dien_giai,so_luong,don_gia,ma_phat_sinh)
+ SELECT f.ma_chang,d.ten_dich_vu,f.so_luong,f.don_gia_ap_dung,f.ma_phat_sinh
+ FROM dbo.PHAT_SINH_CHANG f
+ JOIN dbo.DICH_VU d ON d.ma_dich_vu=f.ma_dich_vu
+ JOIN dbo.CHANG_LUU_TRU c ON c.ma_chang=f.ma_chang
+ WHERE c.luc_lap_hd IS NOT NULL AND f.tinh_phi=1;
+
+ INSERT dbo.DIEU_CHINH_HOA_DON(ma_chang,so_tien_dieu_chinh,ly_do,ma_nv_ghi_nhan,thoi_diem_ghi_nhan,
+                               trang_thai,ma_nv_duyet,thoi_diem_duyet)
+ SELECT ma_chang,-50000,N'Ưu đãi dịch vụ trên chứng từ demo',@TN,DATEADD(hour,10,CONVERT(datetime2(0),di)),
+        'DA_DUYET',@QL,DATEADD(hour,11,CONVERT(datetime2(0),di))
+ FROM #Lich WHERE id=301;
+
+ UPDATE c SET luc_chot=c.luc_lap_hd,ma_nv_chot=@TN,luc_gan_tong=c.luc_lap_hd
+ FROM dbo.CHANG_LUU_TRU c
+ WHERE c.luc_lap_hd IS NOT NULL;
+
+ -- TV4 | Chứng từ lịch sử: hủy thường trước 48h, hủy lễ và no-show theo chính sách cũ.
+ -- Để một cọc no-show chờ đối soát cho Q16; 007 kiểm ca thủ tục trên DB riêng.
+ UPDATE k SET ma_qt_dong_don=CONCAT('DEMO-DONG-COC-',l.id),
+              luc_qt_dong_don=DATEADD(hour,1,d.thoi_diem_dong),ma_nv_qt_dong_don=@TN,
+              tien_hoan_dong_don=CASE WHEN l.trang_thai='DA_HUY' AND l.loai_ky='THUONG' THEN k.so_tien_nhan ELSE 0 END,
+              ma_chung_tu_hoan_dong_don=CASE WHEN l.trang_thai='DA_HUY' AND l.loai_ky='THUONG' THEN CONCAT('DEMO-HOAN-COC-',l.id) END
+ FROM dbo.KHOAN_COC k
+ JOIN #Lich l ON l.ma_don=k.ma_don
+ JOIN dbo.DON_DAT_PHONG d ON d.ma_don=l.ma_don
+ WHERE l.trang_thai IN('DA_HUY','NO_SHOW') AND l.id<>30131;
+
+ SELECT l.ma_tong,DATEADD(hour,CASE WHEN MIN(l.che_do)='CHUNG' THEN 13 ELSE 12 END,
+                         CONVERT(datetime2(0),MAX(l.di))) luc_thanh_toan,
+        SUM(s.tien_dong+COALESCE(a.tien_dieu_chinh,0)) chi_phi,
+        SUM(COALESCE(k.so_tien_nhan,0)) coc
+ INTO #TatToan
+ FROM #Lich l
+ CROSS APPLY(SELECT SUM(CONVERT(decimal(19,0),h.so_luong*h.don_gia)) tien_dong
+             FROM dbo.CHI_TIET_HOA_DON_PHONG h WHERE h.ma_chang=l.ma_chang) s
+ OUTER APPLY(SELECT SUM(d.so_tien_dieu_chinh) tien_dieu_chinh
+             FROM dbo.DIEU_CHINH_HOA_DON d WHERE d.ma_chang=l.ma_chang AND d.trang_thai='DA_DUYET') a
+ LEFT JOIN dbo.KHOAN_COC k ON k.ma_don=l.ma_don
+ WHERE l.ma_tong IS NOT NULL
+ GROUP BY l.ma_tong;
+ IF EXISTS(SELECT 1 FROM #TatToan WHERE coc>chi_phi OR chi_phi IS NULL)
+     THROW 56309,N'Lịch sử demo có số cọc lớn hơn hóa đơn hoặc thiếu chi tiết.',1;
+
+ UPDATE k SET da_dung_vao_tong=1
+ FROM dbo.KHOAN_COC k
+ JOIN #Lich l ON l.ma_don=k.ma_don
+ WHERE l.ma_tong IS NOT NULL;
+
+ UPDATE h SET ma_qt_coc=CONCAT('DEMO-QT-COC-',t.ma_tong),
+              luc_qt_coc=t.luc_thanh_toan,ma_nv_qt_coc=@TN,
+              tien_hoan_coc=0,phi_tra_som_le=0
+ FROM dbo.HOA_DON_TONG h
+ JOIN #TatToan t ON h.ma_hoa_don_tong=t.ma_tong
+ WHERE t.coc>0;
+
+ DECLARE @TongTraTruoc int=(SELECT ma_tong FROM #Lich WHERE id=401);
+ INSERT dbo.KHOAN_THU(ma_hoa_don_tong,ma_giao_dich_thu,loai_thu,so_tien_thu,phuong_thuc,luc_thu,ma_nv_thu,ten_ben_tra)
+ SELECT ma_tong,CONCAT('DEMO-THU-',ma_tong),'THU_KHI_THANH_TOAN',chi_phi-coc,
+        'CHUYEN_KHOAN',luc_thanh_toan,@TN,N'Khách giả'
+ FROM #TatToan
+ WHERE chi_phi>coc AND (@TongTraTruoc IS NULL OR ma_tong<>@TongTraTruoc);
+
+ INSERT dbo.KHOAN_THU(ma_hoa_don_tong,ma_giao_dich_thu,loai_thu,so_tien_thu,phuong_thuc,luc_thu,ma_nv_thu,ten_ben_tra)
+ SELECT ma_tong,'DEMO-RIENG-TRA-TRUOC','TRA_TRUOC',chi_phi-coc+80000,
+        'THE',DATEADD(hour,-30,luc_thanh_toan),@TN,N'Người nộp giả A'
+ FROM #TatToan WHERE ma_tong=@TongTraTruoc;
+
+ INSERT dbo.KHOAN_THU(ma_thu_goc,ma_giao_dich_thu,loai_thu,so_tien_thu,luc_thu,ma_nv_thu)
+ SELECT k.ma_khoan_thu,'DEMO-RIENG-HOAN-DU','HOAN_THU_TRUOC',80000,t.luc_thanh_toan,@TN
+ FROM dbo.KHOAN_THU k
+ JOIN #TatToan t ON t.ma_tong=k.ma_hoa_don_tong
+ WHERE k.ma_giao_dich_thu='DEMO-RIENG-TRA-TRUOC';
+
+ UPDATE h SET luc_thanh_toan=t.luc_thanh_toan,ma_giao_dich_thanh_toan=CONCAT('DEMO-TONG-',t.ma_tong)
+ FROM dbo.HOA_DON_TONG h
+ JOIN #TatToan t ON h.ma_hoa_don_tong=t.ma_tong;
+
+ -- TV3/TV5 | Sự cố, lịch sử và nhật ký giả.
+ INSERT dbo.SU_CO_PHONG(ma_phong,ma_nv_ghi_nhan,thoi_diem_ghi_nhan,mo_ta,trang_thai,ma_nv_quyet_dinh,luc_quyet_dinh,noi_dung_quyet_dinh)
+ SELECT ma_phong,@VH,DATEADD(hour,16,CONVERT(datetime2(0),den)),N'QA tiếng ồn hoặc thoát nước','DA_XU_LY',
+        @QL,DATEADD(hour,17,CONVERT(datetime2(0),den)),N'Điều phối kiểm tra và báo khách'
+ FROM #Lich WHERE ma_chang IS NOT NULL AND (CASE WHEN @CheDo='DEMO' AND (stt_phong%7=0 OR id=101) THEN 1 WHEN @CheDo='BENCHMARK' AND id%17=0 THEN 1 ELSE 0 END)=1;
+ INSERT dbo.NHAT_KY_KIEM_TOAN(thoi_diem,ma_nhan_vien,tai_khoan_thuc_hien,hanh_dong,doi_tuong,khoa_ban_ghi,truoc_thay_doi,sau_thay_doi)
+ -- DEMO | Giờ gửi mẫu cho Q05B/Q05C, giữ nguyên số bản ghi audit.
+ SELECT CASE WHEN @CheDo='DEMO' AND l.id=30156 THEN DATEADD(day,-5,@Trua)
+             WHEN @CheDo='DEMO' AND l.id=30157 THEN DATEADD(minute,485,@HomNay)
+             WHEN @CheDo='DEMO' AND l.id=30158 THEN DATEADD(hour,-16,@HomNay)
+             WHEN @CheDo='DEMO' AND l.id=30194 THEN DATEADD(hour,9,@HomNay)
+             ELSE COALESCE(d.thoi_diem_dong,c.gio_vao_thuc_te,x.luc_xac_nhan,g.luc_giu,DATEADD(day,-1,@Trua)) END,
+        @LT,N'demo_lt',
+        CASE WHEN @CheDo='DEMO' AND l.id IN(30156,30157,30158,30194) THEN 'TAO_DON' ELSE 'DOI_TRANG_THAI' END,
+        N'dbo.DON_DAT_PHONG',
+        CONVERT(nvarchar(20),l.ma_don),CASE WHEN @CheDo<>'DEMO' OR l.id NOT IN(30156,30157,30158,30194) THEN N'{"fixture":true}' END,CONCAT(N'{"trang_thai":"',l.trang_thai,N'"}')
+ FROM #Lich l
+ JOIN dbo.DON_DAT_PHONG d ON d.ma_don=l.ma_don
+ LEFT JOIN dbo.CHANG_LUU_TRU c ON c.ma_chang=l.ma_chang
+ LEFT JOIN dbo.v_XacNhanTheoDon x ON x.ma_don=l.ma_don AND x.lan_xac_nhan=1
+ LEFT JOIN dbo.LUOT_GIU_PHONG g ON g.ma_don=l.ma_don;
+
+ IF @CheDo='BENCHMARK'
+ BEGIN
+    -- Chín sự kiện tổng hợp bổ sung cho mỗi đơn đã có sự kiện đóng ở trên.
+    INSERT dbo.NHAT_KY_KIEM_TOAN(thoi_diem,ma_nhan_vien,tai_khoan_thuc_hien,hanh_dong,
+                                 doi_tuong,khoa_ban_ghi,sau_thay_doi,ma_lien_ket_giao_dich)
+    SELECT e.luc,e.ma_nv,e.tai_khoan,e.hanh_dong,e.bang,CONVERT(nvarchar(20),e.ma),
+           N'{"fixture":true}',CONCAT('BENCH-DON-',l.id)
+    FROM #Lich l
+    JOIN dbo.CHANG_LUU_TRU c ON c.ma_chang=l.ma_chang
+    JOIN dbo.LUOT_GIU_PHONG g ON g.ma_don=l.ma_don
+    JOIN dbo.v_XacNhanTheoDon x ON x.ma_don=l.ma_don AND x.lan_xac_nhan=1
+    JOIN dbo.HOA_DON_TONG t ON t.ma_hoa_don_tong=l.ma_tong
+    CROSS APPLY (VALUES
+       (DATEADD(minute,-5,g.luc_giu),@LT,N'demo_lt','TAO_DON',N'dbo.DON_DAT_PHONG',l.ma_don),
+       (g.luc_giu,@LT,N'demo_lt','GIU_PHONG',N'dbo.LUOT_GIU_PHONG',g.ma_giu),
+       (DATEADD(minute,-3,x.luc_xac_nhan),@TN,N'demo_tn','DOI_SOAT_MUC_COC',N'dbo.DON_DAT_PHONG',l.ma_don),
+       (x.luc_xac_nhan,@LT,N'demo_lt','XAC_NHAN_DON',N'dbo.XAC_NHAN_DON',x.ma_xac_nhan),
+       (c.gio_vao_thuc_te,@LT,N'demo_lt','NHAN_PHONG',N'dbo.CHANG_LUU_TRU',c.ma_chang),
+       (c.luc_lap_hd,@TN,N'demo_tn','LAP_HOA_DON',N'dbo.CHANG_LUU_TRU',c.ma_chang),
+       (c.luc_chot,@TN,N'demo_tn','CHOT_HOA_DON',N'dbo.CHANG_LUU_TRU',c.ma_chang),
+       (c.luc_gan_tong,@TN,N'demo_tn','GAN_TONG',N'dbo.CHANG_LUU_TRU',c.ma_chang),
+       (t.luc_thanh_toan,@TN,N'demo_tn','DOI_SOAT_TONG',N'dbo.HOA_DON_TONG',t.ma_hoa_don_tong)
+    ) e(luc,ma_nv,tai_khoan,hanh_dong,bang,ma);
+    IF (SELECT COUNT_BIG(*) FROM dbo.NHAT_KY_KIEM_TOAN)<>104000
+        THROW 56310,N'Số sự kiện audit BENCHMARK lệch kịch bản.',1;
+ END;
+
+ -- [CA-DEMO-PHU] Nạp tình huống đọc; các lệnh ghi/ca âm đi qua 004–007 riêng.
+ IF @CheDo='DEMO'
+ BEGIN
+  DECLARE @CaDon int=(SELECT ma_don FROM #Lich WHERE id=30001);
+  DECLARE @CaDaTra int=(SELECT ma_don FROM #Lich WHERE id=301);
+  DECLARE @PhongChan int=(SELECT ma_phong FROM #Lich WHERE id=601);
+  DECLARE @CaSuCo int=(SELECT TOP(1) ma_su_co FROM dbo.SU_CO_PHONG ORDER BY ma_phong,thoi_diem_ghi_nhan);
+  DECLARE @Phieu int;
+  INSERT dbo.DOI_PHONG(ma_don,loai_yeu_cau,mo_ta_nhu_cau,luc_tao)
+  VALUES(@CaDon,'DOI_PHONG',N'Khách muốn yên tĩnh hơn, chưa chọn đích',@HomNay);
+  INSERT dbo.DOI_PHONG(ma_don,loai_yeu_cau,mo_ta_nhu_cau,luc_tao,ket_qua,ma_nv_xu_ly,luc_xu_ly,ly_do_that_bai)
+  VALUES(@CaDon,'DOI_HANG',N'QA khách giữ phòng và cọc ban đầu',@HomNay,'KHONG_AP_DUNG',@LT,@Trua,N'Không còn đích phù hợp');
+  -- Ca GOI-CHUYEN: chuyển cùng hạng, cùng chặng, cùng giá; có đồng ý và xác nhận lần 2.
+  DECLARE @GoiDon int,@GoiChang int,@GoiPhong int,@GoiId int,@GiaGoi int,@MaDich int,@MaDoi int,@GoiCoc decimal(19,0),@Cuoi date;
+  SELECT @GoiDon=l.ma_don,@GoiChang=l.ma_chang,@GoiPhong=l.ma_phong,@GoiId=l.ma_goi,@GiaGoi=l.gia_goi,@Cuoi=l.di,@GoiCoc=x.muc_coc_chot
+  FROM #Lich l JOIN dbo.v_XacNhanTheoDon x ON x.ma_don=l.ma_don WHERE l.id=30002;
+  SELECT @MaDich=ma_phong FROM dbo.PHONG WHERE so_phong=N'DR-54';
+  INSERT dbo.DOI_PHONG(ma_don,loai_yeu_cau,mo_ta_nhu_cau,luc_tao,ma_phong_dich,tu_ngay,den_ngay,ma_goi,gia_goi_bao,
+        ma_nv_bao,luc_bao,phan_hoi,luc_phan_hoi,ket_qua,ma_nv_xu_ly,luc_xu_ly)
+  VALUES(@GoiDon,'DOI_PHONG',N'QA chuyển studio cùng hạng',DATEADD(hour,8,@HomNay),@MaDich,@NgayMoc,@Cuoi,@GoiId,@GiaGoi,
+      @LT,DATEADD(minute,490,@HomNay),'DONG_Y',DATEADD(minute,500,@HomNay),'DA_AP_DUNG',@LT,DATEADD(hour,9,@HomNay));
+  SET @MaDoi=SCOPE_IDENTITY();
+  INSERT dbo.XAC_NHAN_DON(lan_xac_nhan,ma_doi_phong,luc_xac_nhan,ma_nv_xac_nhan,gio_check_in_thong_bao,ma_goi,tong_gia_chot,muc_coc_chot)
+  SELECT 2,@MaDoi,DATEADD(hour,9,@HomNay),@LT,x.gio_check_in_thong_bao,@GoiId,@GiaGoi,@GoiCoc
+  FROM dbo.v_XacNhanTheoDon x WHERE x.ma_don=@GoiDon AND x.lan_xac_nhan=1;
+  INSERT dbo.VAN_HANH_PHONG(ma_phong,ma_phong_dich,ma_chang,ma_chang_dich,ma_nv_lap,luc_lap,lan_ban_giao,luc_ban_giao,ngay_doi_lich)
+  VALUES(@GoiPhong,@MaDich,@GoiChang,@GoiChang,@LT,DATEADD(hour,9,@HomNay),1,DATEADD(hour,9,@HomNay),@NgayMoc);
+  IF EXISTS(SELECT 1 FROM #Lich WHERE ma_phong=@MaDich AND den<@Cuoi AND @NgayMoc<di AND trang_thai IN('DA_TRA','DANG_O','DA_XAC_NHAN','CHO_KHACH_XAC_NHAN'))
+  THROW 56308,N'Phòng đích gói có lịch khác giao nhau.',1;
+
+  INSERT dbo.PHAN_HOI(ma_don,noi_dung,luc_gui)
+  SELECT @CaDaTra,N'Căn sạch, cần giảm tiếng ồn',DATEADD(hour,24,CONVERT(datetime2(0),di)) FROM #Lich WHERE id=301;
+  INSERT dbo.VAN_HANH_PHONG(ma_phong,ma_nv_lap,luc_lap,loai_chan,tu_ngay,den_ngay,trang_thai,ghi_chu)
+  VALUES(@PhongChan,@VH,@HomNay,'THONG_THUONG',@NgayMoc,DATEADD(day,3,@NgayMoc),'CHAN_LICH',N'QA chặn bảo trì theo lịch');
+  INSERT dbo.VAN_HANH_PHONG(ma_phong,ma_chang,ma_nv_lap,luc_lap,lan_ban_giao,luc_ban_giao)
+  SELECT ma_phong,ma_chang,@LT,DATEADD(hour,12,CONVERT(datetime2(0),di)),1,DATEADD(hour,12,CONVERT(datetime2(0),di)) FROM #Lich WHERE id=301;
+  SET @Phieu=SCOPE_IDENTITY();
+  INSERT dbo.VAN_HANH_PHONG(ma_phieu_ban_giao,ma_nv_lap,luc_lap,trang_thai,ma_nv_phu_trach)
+  VALUES(@Phieu,@LT,@Trua,'CHO_DON',@VH);
+  INSERT dbo.VAN_HANH_PHONG(ma_phong,ma_chang,ma_nv_lap,luc_lap,lan_ban_giao,luc_ban_giao)
+  SELECT ma_phong,ma_chang,@LT,DATEADD(hour,12,CONVERT(datetime2(0),di)),1,DATEADD(hour,12,CONVERT(datetime2(0),di)) FROM #Lich WHERE id=401;
+  SET @Phieu=SCOPE_IDENTITY();
+  INSERT dbo.VAN_HANH_PHONG(ma_phieu_ban_giao,ma_nv_lap,luc_lap,trang_thai,ma_nv_phu_trach)
+  VALUES(@Phieu,@LT,@Trua,'DANG_DON',@VH);
+
+  INSERT dbo.PHAT_SINH_CHANG(ma_chang,ma_dich_vu,so_luong,don_gia_ap_dung,thuoc_goi,tinh_phi,
+       thoi_diem_su_dung,ma_nv_ghi_nhan,trang_thai,luc_xac_nhan)
+  SELECT ma_chang,@PhiMuon,1,(SELECT gia_hien_hanh FROM dbo.DICH_VU WHERE ma_dich_vu=@PhiMuon),0,1,
+        gio_vao_thuc_te,@LT,'DA_XAC_NHAN',gio_vao_thuc_te
+  FROM dbo.CHANG_LUU_TRU WHERE ma_don IN(SELECT ma_don FROM #Lich WHERE id IN(30001,30002));
+  INSERT dbo.PHAT_SINH_CHANG(ma_chang,ma_dich_vu,so_luong,don_gia_ap_dung,thuoc_goi,tinh_phi,
+       thoi_diem_su_dung,ma_nv_ghi_nhan,trang_thai,luc_xac_nhan)
+  SELECT c.ma_chang,@Cafe,1,0,1,0,DATEADD(hour,17,c.gio_vao_thuc_te),@VH,'DA_XAC_NHAN',DATEADD(hour,17,c.gio_vao_thuc_te)
+  FROM #Lich l JOIN dbo.CHANG_LUU_TRU c ON c.ma_chang=l.ma_chang WHERE l.ma_goi IS NOT NULL;
+
+  INSERT dbo.PHAT_SINH_CHANG(ma_chang,ma_dich_vu,so_luong,don_gia_ap_dung,thuoc_goi,tinh_phi,
+       thoi_diem_su_dung,ma_nv_ghi_nhan,trang_thai,luc_xac_nhan)
+  SELECT c.ma_chang,@Cafe,1,0,0,0,DATEADD(hour,17,c.gio_vao_thuc_te),@VH,'DA_XAC_NHAN',DATEADD(hour,17,c.gio_vao_thuc_te)
+  FROM #Lich l JOIN dbo.CHANG_LUU_TRU c ON c.ma_chang=l.ma_chang
+  JOIN dbo.v_XacNhanTheoDon x ON x.ma_don=l.ma_don AND x.tang_dich_vu=1;
+
+  INSERT dbo.BOI_THUONG_SU_CO(ma_don_truc_tiep,loai_ho_tro,gia_tri,ly_do,trang_thai,ma_nv_duyet,luc_duyet,ma_su_co)
+  SELECT l.ma_don,'BOI_THUONG',50000,N'QA căn cứ từ quyết định sự cố','DA_DUYET',@QL,DATEADD(minute,10,s.luc_quyet_dinh),s.ma_su_co
+  FROM dbo.SU_CO_PHONG s JOIN #Lich l ON l.ma_phong=s.ma_phong AND l.den=CONVERT(date,s.thoi_diem_ghi_nhan) WHERE s.ma_su_co=@CaSuCo;
+ END;
+
+ -- Kiểm số lượng, không xếp chồng phòng ở và không xếp chồng bảo trì.
+ IF (SELECT COUNT(*) FROM #Lich)<>@SoDonMongDoi
+  OR (SELECT COUNT(*) FROM dbo.PHONG)<>65 THROW 56304,N'Số phòng hoặc số đơn lệch kịch bản.',1;
+ IF EXISTS(
+  SELECT 1 FROM (SELECT ma_phong,den,LAG(di) OVER(PARTITION BY ma_phong ORDER BY den,di,id) di_truoc
+    FROM #Lich WHERE trang_thai IN('DA_TRA','DANG_O','DA_XAC_NHAN','CHO_KHACH_XAC_NHAN')) w WHERE den<di_truoc)
+  THROW 56305,N'Có khung giờ cùng phòng giao nhau.',1;
+ IF EXISTS(SELECT 1 FROM #Lich l JOIN dbo.VAN_HANH_PHONG v ON v.ma_phong=l.ma_phong AND v.trang_thai='CHAN_LICH'
+           WHERE l.trang_thai IN('DA_TRA','DANG_O','DA_XAC_NHAN','CHO_KHACH_XAC_NHAN') AND l.den<v.den_ngay AND v.tu_ngay<l.di)
+  THROW 56306,N'Lịch ở chồng lịch bảo trì.',1;
+ IF @CheDo='DEMO' AND ((SELECT COUNT(*) FROM dbo.PHAT_SINH_CHANG WHERE ma_dich_vu=@PhiMuon)<>2
+ OR EXISTS(SELECT 1 FROM dbo.PHAT_SINH_CHANG f JOIN #Lich l ON l.ma_chang=f.ma_chang
+           WHERE f.ma_dich_vu=@PhiMuon AND (f.thoi_diem_su_dung<DATEADD(hour,18,CONVERT(datetime2(0),l.den))
+             OR f.thoi_diem_su_dung>=DATEADD(hour,26,CONVERT(datetime2(0),l.den)))))
+  THROW 56307,N'Ca nhận muộn phải trong [18:00,02:00) và có chặng.',1;
+ EXEC sys.sp_addextendedproperty @name=N'HotelBooking.VanDap.002',@value=@CheDo;
+ IF @CheDo='DEMO' EXEC sys.sp_addextendedproperty @name=N'HotelBooking.VanDap.MocDemo',@value=@Trua;
  COMMIT;
 END TRY
 BEGIN CATCH
- IF XACT_STATE()<>0 ROLLBACK;
- DECLARE @loi nvarchar(2048)=ERROR_MESSAGE();
- RAISERROR(N'%s',16,1,@loi);
- SET NOEXEC ON;
-END CATCH;
-DROP TABLE IF EXISTS #VanDap;
-CREATE TABLE #VanDap(benchmark bit,kiem_thu bit);
-INSERT #VanDap VALUES(@Benchmark,0);
-GO
-CREATE TABLE #BuocNap (ma int PRIMARY KEY);
-GO
--- Dùng chung | Seed 1047 | Nạp một phần dữ liệu nghiệp vụ theo thứ tự FK. [SEED-1047]
-IF (SELECT benchmark FROM #VanDap)=1 RETURN;
--- Danh mục, nhân sự và giá bán
--- Dữ liệu mẫu cho schema theo thành viên, mốc 67e88ea.
-IF @@TRANCOUNT <> 0
-    THROW 51005, N'Phiên này còn giao dịch mở. Dừng trước khi nạp.', 1;
-SET IMPLICIT_TRANSACTIONS OFF;
-
-IF (SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo') AND is_ms_shipped = 0) <> 39
-   OR NOT EXISTS (
-       SELECT 1 FROM sys.foreign_keys
-       WHERE name = N'FK_XAC_NHAN_DON_GIU'
-         AND parent_object_id = OBJECT_ID(N'dbo.XAC_NHAN_DON')
-         AND is_disabled = 0 AND is_not_trusted = 0
-   )
-    THROW 51001, N'Cần schema theo thành viên: nạp sẵn hai file schema tại mốc 67e88ea.', 1;
-
-SET ANSI_NULLS ON;
-SET ANSI_PADDING ON;
-SET ANSI_WARNINGS ON;
-SET ARITHABORT ON;
-SET CONCAT_NULL_YIELDS_NULL ON;
-SET NUMERIC_ROUNDABORT OFF;
-SET QUOTED_IDENTIFIER ON;
-SET XACT_ABORT ON;
-SET NOCOUNT ON;
-
-DECLARE @BangIdentity sysname;
-BEGIN TRY
-    BEGIN TRANSACTION;
-    IF EXISTS (
-        SELECT 1
-        FROM sys.tables AS t
-        JOIN sys.partitions AS p ON p.object_id = t.object_id
-        WHERE t.is_ms_shipped = 0 AND p.index_id IN (0, 1) AND p.rows > 0
-    )
-        THROW 51002, N'DB đã có dữ liệu. Dùng bản schema rỗng dành riêng để nạp mẫu.', 1;
-
-    -- TV5 · BO_PHAN
-    SET IDENTITY_INSERT dbo.BO_PHAN ON;
-    SET @BangIdentity = N'BO_PHAN';
-    INSERT dbo.BO_PHAN
-        (ma_bo_phan, ten_bo_phan, trang_thai)
-    VALUES
-        (1, N'Lễ tân', 'HOAT_DONG'),
-        (2, N'Vận hành', 'HOAT_DONG'),
-        (3, N'Thu ngân', 'HOAT_DONG'),
-        (4, N'Quản lý', 'HOAT_DONG');
-    SET IDENTITY_INSERT dbo.BO_PHAN OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV5 · VAI_TRO
-    SET IDENTITY_INSERT dbo.VAI_TRO ON;
-    SET @BangIdentity = N'VAI_TRO';
-    INSERT dbo.VAI_TRO
-        (ma_vai_tro, ten_vai_tro, mo_ta)
-    VALUES
-        (1, N'LE_TAN', N'Lễ tân'),
-        (2, N'VAN_HANH', N'Vận hành'),
-        (3, N'THU_NGAN', N'Thu ngân'),
-        (4, N'QUAN_LY', N'Quản lý');
-    SET IDENTITY_INSERT dbo.VAI_TRO OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV5 · NHAN_VIEN
-    SET IDENTITY_INSERT dbo.NHAN_VIEN ON;
-    SET @BangIdentity = N'NHAN_VIEN';
-    INSERT dbo.NHAN_VIEN
-        (ma_nhan_vien, ho_ten, trang_thai)
-    VALUES
-        (1, N'Mai An', 'HOAT_DONG'),
-        (2, N'Đỗ Bình', 'HOAT_DONG'),
-        (3, N'Lê Châu', 'HOAT_DONG'),
-        (4, N'Vũ Dung', 'HOAT_DONG');
-    SET IDENTITY_INSERT dbo.NHAN_VIEN OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV5 · PHAN_CONG_VAI_TRO
-    SET IDENTITY_INSERT dbo.PHAN_CONG_VAI_TRO ON;
-    SET @BangIdentity = N'PHAN_CONG_VAI_TRO';
-    INSERT dbo.PHAN_CONG_VAI_TRO
-        (ma_phan_cong, ma_nhan_vien, ma_vai_tro, ma_bo_phan, tu_luc, ma_nv_phan_cong)
-    VALUES
-        (1, 1, 1, 1, '2026-10-01T08:00:00', 4),
-        (2, 2, 2, 2, '2026-10-01T08:00:00', 4),
-        (3, 3, 3, 3, '2026-10-01T08:00:00', 4),
-        (4, 4, 4, 4, '2026-10-01T08:00:00', 4);
-    SET IDENTITY_INSERT dbo.PHAN_CONG_VAI_TRO OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV1 · KHACH_HANG
-    SET IDENTITY_INSERT dbo.KHACH_HANG ON;
-    SET @BangIdentity = N'KHACH_HANG';
-    INSERT dbo.KHACH_HANG
-        (ma_khach, ho_ten, so_dien_thoai, email, trang_thai)
-    VALUES
-        (1, N'Nguyễn Minh An', '0000039001', N'khach1@example.invalid', 'HOAT_DONG'),
-        (2, N'Trần Bảo Linh', '0000039002', N'khach2@example.invalid', 'HOAT_DONG');
-    SET IDENTITY_INSERT dbo.KHACH_HANG OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV5 · HANG_PHONG
-    SET IDENTITY_INSERT dbo.HANG_PHONG ON;
-    SET @BangIdentity = N'HANG_PHONG';
-    INSERT dbo.HANG_PHONG
-        (ma_hang, ten_hang, trang_thai)
-    VALUES
-        (1, N'Tiêu chuẩn', 'MO_BAN'),
-        (2, N'Cao cấp', 'MO_BAN');
-    SET IDENTITY_INSERT dbo.HANG_PHONG OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV5 · PHONG
-    SET IDENTITY_INSERT dbo.PHONG ON;
-    SET @BangIdentity = N'PHONG';
-    INSERT dbo.PHONG
-        (ma_phong, so_phong, ma_hang, trang_thai_kinh_doanh)
-    VALUES
-        (1, N'101', 1, 'DANG_KINH_DOANH'),
-        (2, N'201', 2, 'DANG_KINH_DOANH'),
-        (3, N'202', 2, 'DANG_KINH_DOANH');
-    SET IDENTITY_INSERT dbo.PHONG OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV3 · DICH_VU
-    SET IDENTITY_INSERT dbo.DICH_VU ON;
-    SET @BangIdentity = N'DICH_VU';
-    INSERT dbo.DICH_VU
-        (ma_dich_vu, ten_dich_vu, don_vi_tinh, co_tinh_phi, gia_hien_hanh, trang_thai)
-    VALUES
-        (1, N'Giặt ủi', N'lượt', 1, 100000, 'HOAT_DONG'),
-        (2, N'Bữa sáng', N'suất', 1, 120000, 'HOAT_DONG');
-    SET IDENTITY_INSERT dbo.DICH_VU OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV3 · VAT_TU
-    SET IDENTITY_INSERT dbo.VAT_TU ON;
-    SET @BangIdentity = N'VAT_TU';
-    INSERT dbo.VAT_TU
-        (ma_vat_tu, ten_vat_tu, don_vi_tinh, co_tinh_phi, so_luong_ton, trang_thai)
-    VALUES
-        (1, N'Nước suối', N'chai', 0, 23, 'HOAT_DONG');
-    SET IDENTITY_INSERT dbo.VAT_TU OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV5 · BANG_GIA_PHONG
-    SET IDENTITY_INSERT dbo.BANG_GIA_PHONG ON;
-    SET @BangIdentity = N'BANG_GIA_PHONG';
-    INSERT dbo.BANG_GIA_PHONG
-        (ma_gia, ma_hang, loai_dem, tu_ngay, don_gia, ma_nv_cap_nhat, luc_cap_nhat)
-    VALUES
-        (1, 1, 'THUONG', '20261101', 1350000, 4, '2026-10-25T09:00:00'),
-        (2, 1, 'LE', '20261101', 800000, 4, '2026-10-25T09:00:00'),
-        (3, 2, 'THUONG', '20261101', 1650000, 4, '2026-10-25T09:00:00'),
-        (4, 2, 'LE', '20261101', 1100000, 4, '2026-10-25T09:00:00');
-    SET IDENTITY_INSERT dbo.BANG_GIA_PHONG OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV5 · LICH_NGAY_LE
-    INSERT dbo.LICH_NGAY_LE
-        (ngay_le, ten_dip_le, nguon_lich, ma_nv_xac_nhan, luc_xac_nhan)
-    VALUES
-        ('20270101', N'Tết Dương lịch', N'Lịch giả lập của bộ mẫu', 4, '2026-10-25T09:15:00');
-
-    -- TV5 · GOI_LUU_TRU
-    SET IDENTITY_INSERT dbo.GOI_LUU_TRU ON;
-    SET @BangIdentity = N'GOI_LUU_TRU';
-    INSERT dbo.GOI_LUU_TRU
-        (ma_goi, ma_hang, ten_goi, phien_ban, so_dem_co_dinh, gia_goi, trang_thai_mo_ban)
-    VALUES
-        (1, 2, N'Cao cấp hai đêm kèm bữa sáng', 1, 2, 1800000, 'MO_BAN');
-    SET IDENTITY_INSERT dbo.GOI_LUU_TRU OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV5 · CHI_TIET_GOI
-    INSERT dbo.CHI_TIET_GOI
-        (ma_goi, ma_dich_vu, so_luong_kem)
-    VALUES
-        (1, 2, 2);
-
-    COMMIT TRANSACTION;
-    PRINT N'File 01 đã commit thành công.';
-END TRY
-BEGIN CATCH
-    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
-    IF @BangIdentity = N'BO_PHAN' SET IDENTITY_INSERT dbo.BO_PHAN OFF;
-    IF @BangIdentity = N'VAI_TRO' SET IDENTITY_INSERT dbo.VAI_TRO OFF;
-    IF @BangIdentity = N'NHAN_VIEN' SET IDENTITY_INSERT dbo.NHAN_VIEN OFF;
-    IF @BangIdentity = N'PHAN_CONG_VAI_TRO' SET IDENTITY_INSERT dbo.PHAN_CONG_VAI_TRO OFF;
-    IF @BangIdentity = N'KHACH_HANG' SET IDENTITY_INSERT dbo.KHACH_HANG OFF;
-    IF @BangIdentity = N'HANG_PHONG' SET IDENTITY_INSERT dbo.HANG_PHONG OFF;
-    IF @BangIdentity = N'PHONG' SET IDENTITY_INSERT dbo.PHONG OFF;
-    IF @BangIdentity = N'DICH_VU' SET IDENTITY_INSERT dbo.DICH_VU OFF;
-    IF @BangIdentity = N'VAT_TU' SET IDENTITY_INSERT dbo.VAT_TU OFF;
-    IF @BangIdentity = N'BANG_GIA_PHONG' SET IDENTITY_INSERT dbo.BANG_GIA_PHONG OFF;
-    IF @BangIdentity = N'GOI_LUU_TRU' SET IDENTITY_INSERT dbo.GOI_LUU_TRU OFF;
+    IF XACT_STATE()<>0 ROLLBACK;
     THROW;
 END CATCH;
-INSERT #BuocNap VALUES (210);
-GO
-
--- Dùng chung | Seed 1249 | Nạp một phần dữ liệu nghiệp vụ theo thứ tự FK. [SEED-1249]
-IF (SELECT benchmark FROM #VanDap)=1 RETURN;
--- Lượt, đơn, cọc và xác nhận
--- Dữ liệu mẫu cho schema theo thành viên, mốc 67e88ea.
-IF @@TRANCOUNT <> 0
-    THROW 51005, N'Phiên này còn giao dịch mở. Dừng trước khi nạp.', 1;
-SET IMPLICIT_TRANSACTIONS OFF;
-
-IF (SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo') AND is_ms_shipped = 0) <> 39
-   OR NOT EXISTS (
-       SELECT 1 FROM sys.foreign_keys
-       WHERE name = N'FK_XAC_NHAN_DON_GIU'
-         AND parent_object_id = OBJECT_ID(N'dbo.XAC_NHAN_DON')
-         AND is_disabled = 0 AND is_not_trusted = 0
-   )
-    THROW 51001, N'Cần schema theo thành viên: nạp sẵn hai file schema tại mốc 67e88ea.', 1;
-
-SET ANSI_NULLS ON;
-SET ANSI_PADDING ON;
-SET ANSI_WARNINGS ON;
-SET ARITHABORT ON;
-SET CONCAT_NULL_YIELDS_NULL ON;
-SET NUMERIC_ROUNDABORT OFF;
-SET QUOTED_IDENTIFIER ON;
-SET XACT_ABORT ON;
-SET NOCOUNT ON;
-
-DECLARE @BangIdentity sysname;
-BEGIN TRY
-    BEGIN TRANSACTION;
-    IF NOT EXISTS (SELECT 1 FROM dbo.KHACH_HANG WHERE ma_khach=1 AND so_dien_thoai='0000039001')
-        THROW 51003, N'Hãy chạy thành công file 01 trước.', 1;
-    IF EXISTS (SELECT 1 FROM dbo.LUOT_LUU_TRU)
-       OR EXISTS (SELECT 1 FROM dbo.v3_DON_DAT_PHONG)
-       OR EXISTS (SELECT 1 FROM dbo.v3_LUOT_GIU_PHONG)
-       OR EXISTS (SELECT 1 FROM dbo.KHOAN_COC)
-       OR EXISTS (SELECT 1 FROM dbo.SU_CO_PHONG)
-       OR EXISTS (SELECT 1 FROM dbo.YEU_CAU_THAY_DOI)
-       OR EXISTS (SELECT 1 FROM dbo.v3_PHUONG_AN_DOI_PHONG)
-       OR EXISTS (SELECT 1 FROM dbo.LICH_SU_LIEN_HE)
-       OR EXISTS (SELECT 1 FROM dbo.XAC_NHAN_DON)
-        THROW 51004, N'Nhóm này đã có dữ liệu. Dừng để tránh nạp chồng.', 1;
-
-    -- TV2 · LUOT_LUU_TRU
-    SET IDENTITY_INSERT dbo.LUOT_LUU_TRU ON;
-    SET @BangIdentity = N'LUOT_LUU_TRU';
-    INSERT dbo.LUOT_LUU_TRU
-        (ma_luot, ma_khach)
-    VALUES
-        (1, 1),
-        (2, 2);
-    SET IDENTITY_INSERT dbo.LUOT_LUU_TRU OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV2 · DON_DAT_PHONG
-    SET IDENTITY_INSERT dbo.DON_DAT_PHONG ON;
-    SET @BangIdentity = N'DON_DAT_PHONG';
-    INSERT dbo.DON_DAT_PHONG
-        (ma_don, ma_luot, ma_hang, ngay_den, ngay_di, trang_thai, ma_phong_du_kien, hinh_thuc_tinh_gia,
-         loai_ky_ap_dung, mien_coc_ap_dung, thoi_diem_dong, ly_do_dong, ma_nv_dong)
-    VALUES
-        (1, 1, 1, '20261201', '20261203', 'DA_TRA', 1, 'THEO_DEM', 'THUONG', 1, '2026-12-03T11:45:00', 'DA_TRA_PHONG', 1),
-        (2, 2, 2, '20261220', '20261222', 'DA_XAC_NHAN', 3, 'THEO_GOI', 'THUONG', 1, NULL, NULL, NULL),
-        (3, 2, 1, '20261222', '20261223', 'CHO_XEP', NULL, NULL, NULL, NULL, NULL, NULL, NULL);
-    SET IDENTITY_INSERT dbo.DON_DAT_PHONG OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV2 · LUOT_GIU_PHONG
-    SET IDENTITY_INSERT dbo.LUOT_GIU_PHONG ON;
-    SET @BangIdentity = N'LUOT_GIU_PHONG';
-    INSERT dbo.LUOT_GIU_PHONG
-        (ma_giu, ma_don, ma_phong, ngay_den_giu, ngay_di_giu, ma_le_tan, luc_giu, don_gia_dem_da_bao,
-         muc_coc_da_bao, luc_khach_dong_y, gio_dong_som, ly_do_ket_thuc, ma_goi, gia_goi_da_bao)
-    VALUES
-        (1, 1, 1, '20261201', '20261203', 1, '2026-11-22T09:00:00', 1350000, 0, '2026-11-22T09:05:00', '2026-11-22T09:15:00', 'XAC_NHAN_DAT', NULL, NULL),
-        (2, 2, 2, '20261220', '20261222', 1, '2026-12-05T09:00:00', NULL, 0, '2026-12-05T09:08:00', '2026-12-05T09:20:00', 'XAC_NHAN_DAT', 1, 1800000);
-    SET IDENTITY_INSERT dbo.LUOT_GIU_PHONG OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV4 · KHOAN_COC
-    SET IDENTITY_INSERT dbo.KHOAN_COC ON;
-    SET @BangIdentity = N'KHOAN_COC';
-    INSERT dbo.KHOAN_COC
-        (ma_coc, ma_don, ma_giao_dich_coc, so_tien_nhan, phuong_thuc, luc_nhan, ma_nv_nhan)
-    VALUES
-        (1, 1, 'MAU39-COC-01', 360000, 'CHUYEN_KHOAN', '2026-11-22T09:10:00', 3),
-        (2, 2, 'MAU39-COC-02', 540000, 'CHUYEN_KHOAN', '2026-12-05T09:12:00', 3);
-    SET IDENTITY_INSERT dbo.KHOAN_COC OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV3 · SU_CO_PHONG
-    SET IDENTITY_INSERT dbo.SU_CO_PHONG ON;
-    SET @BangIdentity = N'SU_CO_PHONG';
-    INSERT dbo.SU_CO_PHONG
-        (ma_su_co, ma_phong, ma_nv_ghi_nhan, thoi_diem_ghi_nhan, mo_ta, trang_thai)
-    VALUES
-        (1, 1, 2, '2026-12-02T15:05:00', N'Điều hòa phát tiếng ồn. Kỹ thuật đã khắc phục trong kỳ ở.', 'DA_XU_LY'),
-        (2, 2, 2, '2026-12-08T08:55:00', N'Phòng 201 cần chặn để thay thiết bị cấp nước.', 'DANG_XU_LY');
-    SET IDENTITY_INSERT dbo.SU_CO_PHONG OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV1 · YEU_CAU_THAY_DOI
-    SET IDENTITY_INSERT dbo.YEU_CAU_THAY_DOI ON;
-    SET @BangIdentity = N'YEU_CAU_THAY_DOI';
-    INSERT dbo.YEU_CAU_THAY_DOI
-        (ma_yeu_cau_doi, ma_don, loai_yeu_cau, mo_ta_nhu_cau, trang_thai_yc, thoi_diem_tao)
-    VALUES
-        (1, 2, 'DOI_PHONG', N'Khách muốn giữ nguyên hạng và số đêm nếu phải đổi phòng.', 'DA_HOAN_TAT', '2026-12-08T09:05:00');
-    SET IDENTITY_INSERT dbo.YEU_CAU_THAY_DOI OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV2 · PHUONG_AN_DOI_PHONG
-    SET IDENTITY_INSERT dbo.PHUONG_AN_DOI_PHONG ON;
-    SET @BangIdentity = N'PHUONG_AN_DOI_PHONG';
-    INSERT dbo.PHUONG_AN_DOI_PHONG
-        (ma_phuong_an, ma_don_truc_tiep, ma_yeu_cau_doi, ma_su_co, ma_phong_de_xuat, tu_ngay_de_xuat,
-         den_ngay_de_xuat, ma_goi_de_xuat, gia_goi_de_xuat, ma_nv_de_xuat, luc_de_xuat, ket_qua_phan_hoi,
-         luc_phan_hoi, ket_qua_ap_dung, luc_xu_ly, ma_nv_xu_ly)
-    VALUES
-        (1, NULL, 1, 2, 3, '20261220', '20261222', 1, 1800000, 1, '2026-12-08T09:10:00', 'DONG_Y', '2026-12-08T09:20:00', 'DA_AP_DUNG', '2026-12-08T09:25:00', 1);
-    SET IDENTITY_INSERT dbo.PHUONG_AN_DOI_PHONG OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV2 · LICH_SU_LIEN_HE
-    SET IDENTITY_INSERT dbo.LICH_SU_LIEN_HE ON;
-    SET @BangIdentity = N'LICH_SU_LIEN_HE';
-    INSERT dbo.LICH_SU_LIEN_HE
-        (ma_lien_he, ma_phuong_an, ma_le_tan, thoi_diem_lien_he, kenh_lien_he, ket_qua, ghi_chu)
-    VALUES
-        (1, 1, 1, '2026-12-08T09:20:00', 'DIEN_THOAI', 'DONG_Y', N'Khách đồng ý phòng 202, giữ nguyên gói, giá và ngày ở.');
-    SET IDENTITY_INSERT dbo.LICH_SU_LIEN_HE OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV2 · XAC_NHAN_DON
-    SET IDENTITY_INSERT dbo.XAC_NHAN_DON ON;
-    SET @BangIdentity = N'XAC_NHAN_DON';
-    INSERT dbo.XAC_NHAN_DON
-        (ma_xac_nhan, ma_don, lan_xac_nhan, ma_giu, luc_xac_nhan, ma_nv_xac_nhan, gio_check_in_thong_bao,
-         don_gia_dem_chot, tong_gia_chot, muc_coc_chot, ma_goi, ma_phuong_an)
-    VALUES
-        (1, 1, 1, 1, '2026-11-22T09:15:00', 1, '2026-12-01T14:00:00', 1350000, 2700000, 0, NULL, NULL),
-        (2, 2, 1, 2, '2026-12-05T09:20:00', 1, '2026-12-20T14:00:00', NULL, 1800000, 0, 1, NULL),
-        (3, 2, 2, NULL, '2026-12-08T09:25:00', 1, '2026-12-20T14:00:00', NULL, 1800000, 0, 1, 1);
-    SET IDENTITY_INSERT dbo.XAC_NHAN_DON OFF;
-    SET @BangIdentity = NULL;
-
-    COMMIT TRANSACTION;
-    PRINT N'File 02 đã commit thành công.';
-END TRY
-BEGIN CATCH
-    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
-    IF @BangIdentity = N'LUOT_LUU_TRU' SET IDENTITY_INSERT dbo.LUOT_LUU_TRU OFF;
-    IF @BangIdentity = N'LUOT_GIU_PHONG' SET IDENTITY_INSERT dbo.LUOT_GIU_PHONG OFF;
-    IF @BangIdentity = N'KHOAN_COC' SET IDENTITY_INSERT dbo.KHOAN_COC OFF;
-    IF @BangIdentity = N'SU_CO_PHONG' SET IDENTITY_INSERT dbo.SU_CO_PHONG OFF;
-    IF @BangIdentity = N'YEU_CAU_THAY_DOI' SET IDENTITY_INSERT dbo.YEU_CAU_THAY_DOI OFF;
-    IF @BangIdentity = N'PHUONG_AN_DOI_PHONG' SET IDENTITY_INSERT dbo.PHUONG_AN_DOI_PHONG OFF;
-    IF @BangIdentity = N'LICH_SU_LIEN_HE' SET IDENTITY_INSERT dbo.LICH_SU_LIEN_HE OFF;
-    IF @BangIdentity = N'XAC_NHAN_DON' SET IDENTITY_INSERT dbo.XAC_NHAN_DON OFF;
-    IF @BangIdentity = N'DON_DAT_PHONG' SET IDENTITY_INSERT dbo.DON_DAT_PHONG OFF;
-    THROW;
-END CATCH;
-INSERT #BuocNap VALUES (412);
-GO
-
--- Dùng chung | Seed 1415 | Nạp một phần dữ liệu nghiệp vụ theo thứ tự FK. [SEED-1415]
-IF (SELECT benchmark FROM #VanDap)=1 RETURN;
--- Chặng ở, kho, dịch vụ, sự cố và phản hồi
--- Dữ liệu mẫu cho schema theo thành viên, mốc 67e88ea.
-IF @@TRANCOUNT <> 0
-    THROW 51005, N'Phiên này còn giao dịch mở. Dừng trước khi nạp.', 1;
-SET IMPLICIT_TRANSACTIONS OFF;
-
-IF (SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo') AND is_ms_shipped = 0) <> 39
-   OR NOT EXISTS (
-       SELECT 1 FROM sys.foreign_keys
-       WHERE name = N'FK_XAC_NHAN_DON_GIU'
-         AND parent_object_id = OBJECT_ID(N'dbo.XAC_NHAN_DON')
-         AND is_disabled = 0 AND is_not_trusted = 0
-   )
-    THROW 51001, N'Cần schema theo thành viên: nạp sẵn hai file schema tại mốc 67e88ea.', 1;
-
-SET ANSI_NULLS ON;
-SET ANSI_PADDING ON;
-SET ANSI_WARNINGS ON;
-SET ARITHABORT ON;
-SET CONCAT_NULL_YIELDS_NULL ON;
-SET NUMERIC_ROUNDABORT OFF;
-SET QUOTED_IDENTIFIER ON;
-SET XACT_ABORT ON;
-SET NOCOUNT ON;
-
-DECLARE @BangIdentity sysname;
-BEGIN TRY
-    BEGIN TRANSACTION;
-    IF NOT EXISTS (SELECT 1 FROM dbo.KHOAN_COC WHERE ma_coc=1 AND ma_don=1 AND ma_giao_dich_coc='MAU39-COC-01')
-        THROW 51003, N'Hãy chạy thành công file 02 trước.', 1;
-    IF EXISTS (SELECT 1 FROM dbo.v3_CHANG_LUU_TRU)
-       OR EXISTS (SELECT 1 FROM dbo.v3_VAN_HANH_PHONG)
-       OR EXISTS (SELECT 1 FROM dbo.CHUNG_TU_KHO)
-       OR EXISTS (SELECT 1 FROM dbo.CHI_TIET_CHUNG_TU_KHO)
-       OR EXISTS (SELECT 1 FROM dbo.PHAT_SINH_CHANG)
-       OR EXISTS (SELECT 1 FROM dbo.XU_LY_SU_CO)
-       OR EXISTS (SELECT 1 FROM dbo.v3_BOI_THUONG_SU_CO)
-       OR EXISTS (SELECT 1 FROM dbo.v3_PHAN_HOI)
-        THROW 51004, N'Nhóm này đã có dữ liệu. Dừng để tránh nạp chồng.', 1;
-
-    -- TV2 · CHANG_LUU_TRU
-    SET IDENTITY_INSERT dbo.CHANG_LUU_TRU ON;
-    SET @BangIdentity = N'CHANG_LUU_TRU';
-    INSERT dbo.CHANG_LUU_TRU
-        (ma_chang, ma_don, ma_phong, tu_dem, den_dem, don_gia_ap_dung, gio_vao_thuc_te,
-         gio_ra_thuc_te, hinh_thuc_bat_dau, ma_nv_mo, ma_nv_dong)
-    VALUES
-        (1, 1, 1, '20261201', '20261203', 1350000, '2026-12-01T14:05:00', '2026-12-03T11:45:00', 'TRUC_TIEP', 1, 1);
-    SET IDENTITY_INSERT dbo.CHANG_LUU_TRU OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV3 · VAN_HANH_PHONG
-    SET IDENTITY_INSERT dbo.VAN_HANH_PHONG ON;
-    SET @BangIdentity = N'VAN_HANH_PHONG';
-    INSERT dbo.VAN_HANH_PHONG
-        (ma_phieu_vh, ma_phong, ma_chang, ma_nv_lap, luc_lap, lan_ban_giao, luc_ban_giao, ghi_chu,
-         ma_phieu_ban_giao, trang_thai, ma_nv_phu_trach, ma_nv_hoan_tat, luc_hoan_tat, ma_su_co, loai_chan,
-         tu_ngay, den_ngay)
-    VALUES
-        (1, 1, 1, 1, '2026-12-03T11:45:00', 1, '2026-12-03T11:45:00', N'Bàn giao trả phòng 101.', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-        (2, NULL, NULL, 1, '2026-12-03T11:46:00', NULL, NULL, N'Đã dọn phòng sau khi trả.', 1, 'DA_DON', 2, 2, '2026-12-03T12:30:00', NULL, NULL, NULL, NULL),
-        (3, NULL, NULL, 2, '2026-12-08T09:00:00', NULL, NULL, N'Chặn phòng 201 để thay thiết bị cấp nước.', NULL, 'CHAN_LICH', NULL, NULL, NULL, 2, 'KHAN_CAP', '20261208', '20261222');
-    SET IDENTITY_INSERT dbo.VAN_HANH_PHONG OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV3 · CHUNG_TU_KHO
-    SET IDENTITY_INSERT dbo.CHUNG_TU_KHO ON;
-    SET @BangIdentity = N'CHUNG_TU_KHO';
-    INSERT dbo.CHUNG_TU_KHO
-        (ma_chung_tu, loai_chung_tu, ly_do, ma_nv_lap, luc_lap, trang_thai, luc_ghi_so)
-    VALUES
-        (1, 'NHAP', N'Nhập 24 chai nước suối.', 2, '2026-11-30T09:00:00', 'DA_GHI_SO', '2026-11-30T09:05:00'),
-        (2, 'XUAT', N'Xuất một chai nước miễn phí cho phòng 101.', 2, '2026-12-01T14:10:00', 'DA_GHI_SO', '2026-12-01T14:11:00');
-    SET IDENTITY_INSERT dbo.CHUNG_TU_KHO OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV3 · CHI_TIET_CHUNG_TU_KHO
-    SET IDENTITY_INSERT dbo.CHI_TIET_CHUNG_TU_KHO ON;
-    SET @BangIdentity = N'CHI_TIET_CHUNG_TU_KHO';
-    INSERT dbo.CHI_TIET_CHUNG_TU_KHO
-        (ma_dong_kho, ma_chung_tu, ma_vat_tu, so_luong)
-    VALUES
-        (1, 1, 1, 24),
-        (2, 2, 1, 1);
-    SET IDENTITY_INSERT dbo.CHI_TIET_CHUNG_TU_KHO OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV3 · PHAT_SINH_CHANG
-    SET IDENTITY_INSERT dbo.PHAT_SINH_CHANG ON;
-    SET @BangIdentity = N'PHAT_SINH_CHANG';
-    INSERT dbo.PHAT_SINH_CHANG
-        (ma_phat_sinh, ma_chang, ma_dich_vu, so_luong, don_gia_ap_dung, thuoc_goi, tinh_phi,
-         thoi_diem_su_dung, ma_nv_ghi_nhan, trang_thai, luc_xac_nhan, ma_dong_kho)
-    VALUES
-        (1, 1, 1, 1, 100000, 0, 1, '2026-12-02T10:00:00', 2, 'DA_XAC_NHAN', '2026-12-02T10:05:00', NULL),
-        (2, 1, NULL, 1, 0, 0, 0, '2026-12-01T14:12:00', 2, 'DA_XAC_NHAN', '2026-12-01T14:13:00', 2);
-    SET IDENTITY_INSERT dbo.PHAT_SINH_CHANG OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV5 · XU_LY_SU_CO
-    SET IDENTITY_INSERT dbo.XU_LY_SU_CO ON;
-    SET @BangIdentity = N'XU_LY_SU_CO';
-    INSERT dbo.XU_LY_SU_CO
-        (ma_xu_ly_su_co, ma_su_co, ma_nv_quyet_dinh, luc_quyet_dinh, noi_dung_xu_ly, ma_phuong_an)
-    VALUES
-        (1, 1, 4, '2026-12-02T16:00:00', N'Đã sửa điều hòa phòng 101. Giảm 100.000 đồng trên hóa đơn phòng do ảnh hưởng lúc lưu trú.', NULL),
-        (2, NULL, 4, '2026-12-08T09:30:00', N'Giữ giá gói và chuyển đặt phòng 201 sang 202 theo phương án khách đã đồng ý.', 1);
-    SET IDENTITY_INSERT dbo.XU_LY_SU_CO OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV5 · BOI_THUONG_SU_CO
-    SET IDENTITY_INSERT dbo.BOI_THUONG_SU_CO ON;
-    SET @BangIdentity = N'BOI_THUONG_SU_CO';
-    INSERT dbo.BOI_THUONG_SU_CO
-        (ma_boi_thuong, ma_xu_ly_su_co, ma_don_truc_tiep, loai_ho_tro, gia_tri, ly_do, trang_thai, ma_nv_duyet,
-         luc_duyet)
-    VALUES
-        (1, 1, 1, 'BOI_THUONG', 100000, N'Giảm tiền phòng do sự cố điều hòa.', 'DA_DUYET', 4, '2026-12-02T16:05:00');
-    SET IDENTITY_INSERT dbo.BOI_THUONG_SU_CO OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV1 · PHAN_HOI
-    SET IDENTITY_INSERT dbo.PHAN_HOI ON;
-    SET @BangIdentity = N'PHAN_HOI';
-    INSERT dbo.PHAN_HOI
-        (ma_phan_hoi, ma_don, ma_su_co, noi_dung, luc_gui, ma_nv_xu_ly, luc_tiep_nhan,
-         ket_qua_xu_ly, luc_ket_thuc)
-    VALUES
-        (1, 1, 1, N'Khách góp ý về tiếng ồn của điều hòa và xác nhận đã được hỗ trợ.', '2026-12-03T13:00:00', 4, '2026-12-03T13:10:00', N'Đã xác nhận việc sửa điều hòa và mức giảm trên hóa đơn.', '2026-12-03T13:30:00');
-    SET IDENTITY_INSERT dbo.PHAN_HOI OFF;
-    SET @BangIdentity = NULL;
-
-    COMMIT TRANSACTION;
-    PRINT N'File 03 đã commit thành công.';
-END TRY
-BEGIN CATCH
-    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
-    IF @BangIdentity = N'CHANG_LUU_TRU' SET IDENTITY_INSERT dbo.CHANG_LUU_TRU OFF;
-    IF @BangIdentity = N'VAN_HANH_PHONG' SET IDENTITY_INSERT dbo.VAN_HANH_PHONG OFF;
-    IF @BangIdentity = N'CHUNG_TU_KHO' SET IDENTITY_INSERT dbo.CHUNG_TU_KHO OFF;
-    IF @BangIdentity = N'CHI_TIET_CHUNG_TU_KHO' SET IDENTITY_INSERT dbo.CHI_TIET_CHUNG_TU_KHO OFF;
-    IF @BangIdentity = N'PHAT_SINH_CHANG' SET IDENTITY_INSERT dbo.PHAT_SINH_CHANG OFF;
-    IF @BangIdentity = N'XU_LY_SU_CO' SET IDENTITY_INSERT dbo.XU_LY_SU_CO OFF;
-    IF @BangIdentity = N'BOI_THUONG_SU_CO' SET IDENTITY_INSERT dbo.BOI_THUONG_SU_CO OFF;
-    IF @BangIdentity = N'PHAN_HOI' SET IDENTITY_INSERT dbo.PHAN_HOI OFF;
-    THROW;
-END CATCH;
-INSERT #BuocNap VALUES (579);
-GO
-
--- Dùng chung | Seed 1568 | Nạp một phần dữ liệu nghiệp vụ theo thứ tự FK. [SEED-1568]
-IF (SELECT benchmark FROM #VanDap)=1 RETURN;
--- Hóa đơn, thanh toán và kiểm toán
--- Dữ liệu mẫu cho schema theo thành viên, mốc 67e88ea.
-IF @@TRANCOUNT <> 0
-    THROW 51005, N'Phiên này còn giao dịch mở. Dừng trước khi nạp.', 1;
-SET IMPLICIT_TRANSACTIONS OFF;
-
-IF (SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo') AND is_ms_shipped = 0) <> 39
-   OR NOT EXISTS (
-       SELECT 1 FROM sys.foreign_keys
-       WHERE name = N'FK_XAC_NHAN_DON_GIU'
-         AND parent_object_id = OBJECT_ID(N'dbo.XAC_NHAN_DON')
-         AND is_disabled = 0 AND is_not_trusted = 0
-   )
-    THROW 51001, N'Cần schema theo thành viên: nạp sẵn hai file schema tại mốc 67e88ea.', 1;
-
-SET ANSI_NULLS ON;
-SET ANSI_PADDING ON;
-SET ANSI_WARNINGS ON;
-SET ARITHABORT ON;
-SET CONCAT_NULL_YIELDS_NULL ON;
-SET NUMERIC_ROUNDABORT OFF;
-SET QUOTED_IDENTIFIER ON;
-SET XACT_ABORT ON;
-SET NOCOUNT ON;
-
-DECLARE @BangIdentity sysname;
-BEGIN TRY
-    BEGIN TRANSACTION;
-    IF NOT EXISTS (SELECT 1 FROM dbo.v3_BOI_THUONG_SU_CO WHERE ma_boi_thuong=1 AND ma_don=1 AND gia_tri=100000)
-        THROW 51003, N'Hãy chạy thành công file 03 trước.', 1;
-    IF EXISTS (SELECT 1 FROM dbo.v3_HOA_DON_PHONG)
-       OR EXISTS (SELECT 1 FROM dbo.v3_CHI_TIET_HOA_DON_PHONG)
-       OR EXISTS (SELECT 1 FROM dbo.DIEU_CHINH_HOA_DON)
-       OR EXISTS (SELECT 1 FROM dbo.HOA_DON_TONG)
-       OR EXISTS (SELECT 1 FROM dbo.CHI_TIET_HOA_DON_TONG)
-       OR EXISTS (SELECT 1 FROM dbo.XU_LY_COC)
-       OR EXISTS (SELECT 1 FROM dbo.KHOAN_THU)
-       OR EXISTS (SELECT 1 FROM dbo.PHAN_BO_THU)
-       OR EXISTS (SELECT 1 FROM dbo.NHAT_KY_KIEM_TOAN)
-        THROW 51004, N'Nhóm này đã có dữ liệu. Dừng để tránh nạp chồng.', 1;
-
-    -- TV4 · HOA_DON_PHONG
-    SET IDENTITY_INSERT dbo.HOA_DON_PHONG ON;
-    SET @BangIdentity = N'HOA_DON_PHONG';
-    INSERT dbo.HOA_DON_PHONG
-        (ma_hoa_don_phong, ma_chang, luc_lap, ma_nv_chot, luc_chot)
-    VALUES
-        (1, 1, '2026-12-01T14:05:00', 3, '2026-12-03T11:47:00');
-    SET IDENTITY_INSERT dbo.HOA_DON_PHONG OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV4 · CHI_TIET_HOA_DON_PHONG
-    SET IDENTITY_INSERT dbo.CHI_TIET_HOA_DON_PHONG ON;
-    SET @BangIdentity = N'CHI_TIET_HOA_DON_PHONG';
-    INSERT dbo.CHI_TIET_HOA_DON_PHONG
-        (ma_dong_hd, ma_hoa_don_phong, dien_giai, so_luong, don_gia, ma_phat_sinh)
-    VALUES
-        (1, 1, N'Hai đêm phòng 101', 2, 1350000, NULL),
-        (2, 1, N'Một lượt giặt ủi', 1, 100000, 1);
-    SET IDENTITY_INSERT dbo.CHI_TIET_HOA_DON_PHONG OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV4 · DIEU_CHINH_HOA_DON
-    SET IDENTITY_INSERT dbo.DIEU_CHINH_HOA_DON ON;
-    SET @BangIdentity = N'DIEU_CHINH_HOA_DON';
-    INSERT dbo.DIEU_CHINH_HOA_DON
-        (ma_dieu_chinh, ma_hoa_don_phong, so_tien_dieu_chinh, ly_do, ma_nv_ghi_nhan, thoi_diem_ghi_nhan,
-         trang_thai, ma_nv_duyet, thoi_diem_duyet, ma_boi_thuong)
-    VALUES
-        (1, 1, -100000, N'Giảm tiền do sự cố điều hòa', 3, '2026-12-03T11:46:00', 'DA_DUYET', 4, '2026-12-03T11:46:30', 1);
-    SET IDENTITY_INSERT dbo.DIEU_CHINH_HOA_DON OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV4 · HOA_DON_TONG
-    SET IDENTITY_INSERT dbo.HOA_DON_TONG ON;
-    SET @BangIdentity = N'HOA_DON_TONG';
-    INSERT dbo.HOA_DON_TONG
-        (ma_hoa_don_tong, ma_luot, ma_giao_dich_thanh_toan, luc_thanh_toan, ma_nv_lap)
-    VALUES
-        (1, 1, 'MAU39-HD-01', '2026-12-03T11:50:00', 3);
-    SET IDENTITY_INSERT dbo.HOA_DON_TONG OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV4 · CHI_TIET_HOA_DON_TONG
-    INSERT dbo.CHI_TIET_HOA_DON_TONG
-        (ma_hoa_don_tong, ma_hoa_don_phong)
-    VALUES
-        (1, 1);
-
-    -- TV4 · XU_LY_COC
-    SET IDENTITY_INSERT dbo.XU_LY_COC ON;
-    SET @BangIdentity = N'XU_LY_COC';
-    INSERT dbo.XU_LY_COC
-        (ma_xu_ly_coc, ma_coc, ma_giao_dich_xu_ly, loai_xu_ly, so_tien, ly_do, luc_xu_ly, ma_nv_xu_ly,
-         ma_xac_nhan, ma_hoa_don_phong)
-    VALUES
-        (1, 1, 'MAU39-CT-01', 'CAN_TRU', 360000, N'Cấn cọc của đơn 1 vào hóa đơn phòng của chính đơn.', '2026-12-03T11:50:00', 3, 1, 1);
-    SET IDENTITY_INSERT dbo.XU_LY_COC OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV4 · KHOAN_THU
-    SET IDENTITY_INSERT dbo.KHOAN_THU ON;
-    SET @BangIdentity = N'KHOAN_THU';
-    INSERT dbo.KHOAN_THU
-        (ma_khoan_thu, ma_luot, ma_giao_dich_thu, loai_thu, so_tien_thu, phuong_thuc, luc_thu, ma_nv_thu)
-    VALUES
-        (1, 1, 'MAU39-THU-01', 'THU_KHI_THANH_TOAN', 2340000, 'CHUYEN_KHOAN', '2026-12-03T11:50:00', 3);
-    SET IDENTITY_INSERT dbo.KHOAN_THU OFF;
-    SET @BangIdentity = NULL;
-
-    -- TV4 · PHAN_BO_THU
-    INSERT dbo.PHAN_BO_THU
-        (ma_khoan_thu, ma_hoa_don_phong, so_tien_phan_bo)
-    VALUES
-        (1, 1, 2340000);
-
-    -- TV5 · NHAT_KY_KIEM_TOAN
-    SET IDENTITY_INSERT dbo.NHAT_KY_KIEM_TOAN ON;
-    SET @BangIdentity = N'NHAT_KY_KIEM_TOAN';
-    INSERT dbo.NHAT_KY_KIEM_TOAN
-        (ma_nhat_ky, thoi_diem, tai_khoan_thuc_hien, ma_nhan_vien, hanh_dong, doi_tuong, khoa_ban_ghi,
-         sau_thay_doi, ma_lien_ket_giao_dich)
-    VALUES
-        (1, '2026-12-03T11:50:00', N'NHAN_VIEN_MAU_03', 3, 'THANH_TOAN', N'HOA_DON_TONG', N'1', N'{"ma_hoa_don_tong":1,"tien_thu":2340000}', 'MAU39-HD-01');
-    SET IDENTITY_INSERT dbo.NHAT_KY_KIEM_TOAN OFF;
-    SET @BangIdentity = NULL;
-
-    COMMIT TRANSACTION;
-    PRINT N'File 04 đã commit thành công.';
-END TRY
-BEGIN CATCH
-    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
-    IF @BangIdentity = N'HOA_DON_PHONG' SET IDENTITY_INSERT dbo.HOA_DON_PHONG OFF;
-    IF @BangIdentity = N'CHI_TIET_HOA_DON_PHONG' SET IDENTITY_INSERT dbo.CHI_TIET_HOA_DON_PHONG OFF;
-    IF @BangIdentity = N'DIEU_CHINH_HOA_DON' SET IDENTITY_INSERT dbo.DIEU_CHINH_HOA_DON OFF;
-    IF @BangIdentity = N'HOA_DON_TONG' SET IDENTITY_INSERT dbo.HOA_DON_TONG OFF;
-    IF @BangIdentity = N'XU_LY_COC' SET IDENTITY_INSERT dbo.XU_LY_COC OFF;
-    IF @BangIdentity = N'KHOAN_THU' SET IDENTITY_INSERT dbo.KHOAN_THU OFF;
-    IF @BangIdentity = N'NHAT_KY_KIEM_TOAN' SET IDENTITY_INSERT dbo.NHAT_KY_KIEM_TOAN OFF;
-    THROW;
-END CATCH;
-INSERT #BuocNap VALUES (733);
-GO
-
--- Dùng chung | Seed 1715 | Nạp một phần dữ liệu nghiệp vụ theo thứ tự FK. [SEED-1715]
-IF (SELECT benchmark FROM #VanDap)=1 RETURN;
--- Một phòng trống cùng hạng với hai phòng bị chặn ở Q06.
-INSERT dbo.PHONG(so_phong,ma_hang,trang_thai_kinh_doanh) VALUES(N'203',2,'DANG_KINH_DOANH');
--- Giá đã chốt trong lịch sử là ảnh chụp giao dịch. Bảng giá HotelApp áp dụng từ 2027.
-BEGIN TRAN;
-UPDATE dbo.VAI_TRO SET ten_vai_tro=N'Quản lý' WHERE ma_vai_tro=4;
-UPDATE dbo.HANG_PHONG SET ten_hang=CASE ma_hang WHEN 1 THEN N'Standard Bay View' ELSE N'Deluxe Bay View' END;
-INSERT dbo.HANG_PHONG(ten_hang,trang_thai) VALUES(N'Luxury Corner Suite','MO_BAN');
-UPDATE dbo.BANG_GIA_PHONG SET den_ngay='20270101' WHERE loai_dem='THUONG';
-INSERT dbo.BANG_GIA_PHONG(ma_hang,loai_dem,tu_ngay,don_gia,ma_nv_cap_nhat,luc_cap_nhat)
-VALUES(1,'THUONG','20270101',1350000,4,'20261220'),(2,'THUONG','20270101',1650000,4,'20261220'),(3,'THUONG','20270101',2450000,4,'20261220');
-INSERT dbo.DON_DAT_PHONG(ma_luot,ma_hang,ngay_den,ngay_di,trang_thai) VALUES(2,1,'20261225','20261228','CHO_KHACH_XAC_NHAN'),(2,2,'20261226','20261229','CHO_KHACH_XAC_NHAN');
-INSERT dbo.LUOT_GIU_PHONG(ma_don,ma_phong,ngay_den_giu,ngay_di_giu,ma_le_tan,luc_giu,don_gia_dem_da_bao,muc_coc_da_bao) VALUES(4,1,'20261225','20261228',1,'20261204 19:35',1350000,1215000);
--- Đơn thứ hai cùng lượt có hóa đơn nhỏ hơn để đối chiếu trung bình (Q14 gốc).
-INSERT dbo.DON_DAT_PHONG(ma_luot,ma_hang,ngay_den,ngay_di,trang_thai,ma_phong_du_kien,hinh_thuc_tinh_gia,loai_ky_ap_dung,mien_coc_ap_dung,thoi_diem_dong,ly_do_dong,ma_nv_dong)
-VALUES(1,2,'20261202','20261203','DA_TRA',3,'THEO_DEM','THUONG',1,'20261203 11:35', 'DA_TRA_PHONG',1);
-INSERT dbo.CHANG_LUU_TRU(ma_don,ma_phong,tu_dem,den_dem,don_gia_ap_dung,gio_vao_thuc_te,gio_ra_thuc_te,hinh_thuc_bat_dau,ma_nv_mo,ma_nv_dong)
-VALUES(6,3,'20261202','20261203',1650000,'20261202 14:00','20261203 11:35','TRUC_TIEP',1,1);
-INSERT dbo.HOA_DON_PHONG(ma_chang,luc_lap,ma_nv_chot,luc_chot) VALUES(2,'20261202 14:00',3,'20261203 11:37');
-INSERT dbo.CHI_TIET_HOA_DON_PHONG(ma_hoa_don_phong,dien_giai,so_luong,don_gia) VALUES(2,N'Một đêm phòng 202',1,1650000);
-INSERT dbo.KHOAN_COC(ma_don,ma_giao_dich_coc,so_tien_nhan,phuong_thuc,luc_nhan,ma_nv_nhan) VALUES(6,'VD-COC-06',100000,'TIEN_MAT','20261201',3);
-INSERT dbo.LICH_NGAY_LE(ngay_le,ten_dip_le,nguon_lich,ma_nv_xac_nhan,luc_xac_nhan) VALUES('20270102',N'Ngày nghỉ giả lập',N'Fixture đệ quy',4,'20261201');
--- Chặng đang ở trong ngày 12/12; trả trước kỳ Q06.
-INSERT dbo.DON_DAT_PHONG(ma_luot,ma_hang,ngay_den,ngay_di,trang_thai,ma_phong_du_kien,hinh_thuc_tinh_gia,loai_ky_ap_dung,mien_coc_ap_dung)
-VALUES(2,1,'20261211','20261214','DANG_O',1,'THEO_DEM','THUONG',0);
-INSERT dbo.CHANG_LUU_TRU(ma_don,ma_phong,tu_dem,den_dem,don_gia_ap_dung,gio_vao_thuc_te,hinh_thuc_bat_dau,ma_nv_mo)
-VALUES(7,1,'20261211','20261214',1350000,'20261211 14:00','TRUC_TIEP',1);
-COMMIT;
-INSERT #BuocNap VALUES (881);
-GO
-
--- Dùng chung | Seed 1745 | Sinh dữ liệu lớn trên DB benchmark. [SEED-1745]
-IF (SELECT benchmark FROM #VanDap)=0 RETURN;
--- HotelBooking | Dữ liệu giả phục vụ demo và đo hiệu năng, mốc 021.
--- Chọn DB rỗng tên VanDap_Bench_<mã> đã chạy đủ lược đồ trước.
-SET NOCOUNT ON;
-SET XACT_ABORT ON;
-SET ANSI_NULLS ON;
-SET ANSI_PADDING ON;
-SET ANSI_WARNINGS ON;
-SET ARITHABORT ON;
-SET CONCAT_NULL_YIELDS_NULL ON;
-SET NUMERIC_ROUNDABORT OFF;
-SET QUOTED_IDENTIFIER ON;
-
-IF (SELECT COUNT(*) FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo')) <> 39
-   OR OBJECT_ID(N'dbo.LUOT_GIU_PHONG', 'U') IS NULL
-   OR COL_LENGTH(N'dbo.DON_DAT_PHONG', N'mien_coc_ap_dung') IS NULL
-   OR NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_XU_LY_SU_CO_PHUONG_AN'
-       AND is_disabled = 0 AND is_not_trusted = 0)
-   OR NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.LUOT_GIU_PHONG')
-       AND name = N'UX_LUOT_GIU_PHONG_don_giu' AND is_disabled = 0)
-    THROW 52401, N'Cần dựng đủ DDL mốc 021 (bản gộp hoặc cả hai file theo TV).', 1;
-IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE is_disabled = 1 OR is_not_trusted = 1)
-   OR EXISTS (SELECT 1 FROM sys.check_constraints WHERE is_disabled = 1 OR is_not_trusted = 1)
-   OR EXISTS (SELECT 1 FROM sys.indexes WHERE is_unique = 1 AND is_disabled = 1)
-    THROW 52402, N'Không sinh dữ liệu khi khóa, chỉ mục duy nhất hoặc CHECK đang tắt/chưa được xác thực.', 1;
-
-DECLARE @SoDon int = 100000, @SoKhach int = 20000, @SoPhong int = 200, @SoGiuDangMo int = 100;
--- Thay bằng mốc cố định (ví dụ '2026-12-04T10:00:00') nếu cần tái lập đúng ngày giờ.
-DECLARE @Moc datetime2(0) = CONVERT(datetime2(0),'2026-12-04T20:00:00');
-DECLARE @Ngay date = CONVERT(date, @Moc);
-DECLARE @NhanVien int;
-IF @SoDon < 100000 OR @SoDon > 1000000
-    THROW 52403, N'Số đơn phải từ 100.000 đến 1.000.000; mỗi đơn có một lượt giữ.', 1;
-
-BEGIN TRY
-    BEGIN TRANSACTION;
-
-    DECLARE @LockResult int;
-    EXEC @LockResult = sys.sp_getapplock @Resource = N'HotelBooking_Seed', @LockMode = 'Exclusive',
-        @LockOwner = 'Transaction', @LockTimeout = 0;
-    IF @LockResult < 0 THROW 52404, N'Một phiên khác đang chạy script dữ liệu mẫu.', 1;
-    IF EXISTS (
-        SELECT 1 FROM sys.partitions AS p JOIN sys.tables AS t ON t.object_id = p.object_id
-        WHERE t.schema_id = SCHEMA_ID(N'dbo') AND p.index_id IN (0,1) AND p.rows > 0
-    )
-        THROW 52405, N'DB đã có dữ liệu. Dùng một DB thử rỗng khác, không chạy chồng.', 1;
-
-    CREATE TABLE #So (n int NOT NULL PRIMARY KEY);
-    ;WITH ChuSo(n) AS (SELECT n FROM (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS D(n))
-    INSERT #So(n)
-    SELECT TOP (@SoDon) 1 + a.n + b.n*10 + c.n*100 + d.n*1000 + e.n*10000 + f.n*100000
-    FROM ChuSo a CROSS JOIN ChuSo b CROSS JOIN ChuSo c
-    CROSS JOIN ChuSo d CROSS JOIN ChuSo e CROSS JOIN ChuSo f
-    ORDER BY 1;
-
-    INSERT dbo.NHAN_VIEN(ho_ten, trang_thai) VALUES (N'Lễ tân Kiểm thử', 'HOAT_DONG');
-    SET @NhanVien = CONVERT(int, SCOPE_IDENTITY());
-
-    INSERT dbo.HANG_PHONG(ten_hang, mo_ta, trang_thai) VALUES
-        (N'Standard Bay View', N'Phòng đôi tiêu chuẩn', 'MO_BAN'),
-        (N'Deluxe Bay View', N'Phòng nhìn ra thành phố', 'MO_BAN'),
-        (N'Luxury Corner Suite', N'Phòng có thêm giường phụ', 'MO_BAN');
-
-    SELECT ma_hang, ROW_NUMBER() OVER (ORDER BY ma_hang) AS stt
-    INTO #Hang FROM dbo.HANG_PHONG;
-    INSERT dbo.PHONG(so_phong, ma_hang, trang_thai_kinh_doanh)
-    SELECT CONCAT(N'Mẫu-', RIGHT(CONCAT('000', s.n), 3)), h.ma_hang, 'DANG_KINH_DOANH'
-    FROM #So AS s JOIN #Hang AS h ON h.stt = CASE WHEN s.n <= 120 THEN 1 WHEN s.n <= 180 THEN 2 ELSE 3 END
-    WHERE s.n <= @SoPhong;
-
-    SELECT ma_phong, ma_hang, CONVERT(int, RIGHT(so_phong, 3)) AS stt
-    INTO #Phong FROM dbo.PHONG;
--- Dùng chung | IX_Phong_stt | Tra khóa stt của bảng tạm #Phong khi sinh dữ liệu đo. [TMP-IX_Phong_stt]
-    CREATE UNIQUE CLUSTERED INDEX IX_Phong_stt ON #Phong(stt);
-
-    INSERT dbo.LICH_NGAY_LE(ngay_le, ten_dip_le, nguon_lich, ma_nv_xac_nhan, luc_xac_nhan)
-    SELECT DATEADD(day, x.so_ngay, @Ngay), x.ten, N'Lịch giả lập phục vụ demo', @NhanVien,
-           DATEADD(minute, -7 * (@SoDon + 11), @Moc)
-    FROM (VALUES (-90,N'Lễ mẫu tháng trước'), (-30,N'Lễ mẫu gần đây'), (3,N'Dịp lễ mẫu sắp tới'),
-                 (60,N'Lễ mẫu cuối kỳ')) AS x(so_ngay, ten);
-
-    INSERT dbo.BANG_GIA_PHONG(ma_hang, loai_dem, tu_ngay, don_gia, ma_nv_cap_nhat, luc_cap_nhat)
-    SELECT h.ma_hang, x.loai, CONVERT(date, DATEADD(minute,-7 * (@SoDon + 11), @Moc)),
-           CHOOSE(h.stt,1350000,1650000,2450000), @NhanVien, DATEADD(minute,-7 * (@SoDon + 11), @Moc)
-    FROM #Hang AS h CROSS JOIN (VALUES ('THUONG'),('LE')) AS x(loai);
-
-    INSERT dbo.KHACH_HANG(ho_ten, so_dien_thoai, email, trang_thai)
-    SELECT CONCAT(CHOOSE(1+s.n%6,N'Nguyễn',N'Trần',N'Lê',N'Phạm',N'Vũ',N'Đỗ'), N' ',
-                  CHOOSE(1+(s.n/6)%6,N'An',N'Bảo',N'Chi',N'Duy',N'Hà',N'Lan'), N' (mẫu ',s.n,N')'),
-           CONCAT('000',RIGHT(CONCAT('0000000',s.n),7)),
-           CONCAT(N'khach',s.n,N'@example.invalid'), 'HOAT_DONG'
-    FROM #So AS s WHERE s.n <= @SoKhach;
-
-    SELECT ma_khach, CONVERT(int, RIGHT(so_dien_thoai,7)) AS stt INTO #Khach FROM dbo.KHACH_HANG;
--- Dùng chung | IX_Khach_stt | Tra khóa stt của bảng tạm #Khach khi sinh dữ liệu đo. [TMP-IX_Khach_stt]
-    CREATE UNIQUE CLUSTERED INDEX IX_Khach_stt ON #Khach(stt);
-    INSERT dbo.LUOT_LUU_TRU(ma_khach)
-    SELECT k.ma_khach FROM #So AS s JOIN #Khach AS k ON k.stt = 1 + (s.n-1)%@SoKhach;
-
-    SELECT ma_luot, CONVERT(int, ROW_NUMBER() OVER(ORDER BY ma_luot)) AS n INTO #Luot FROM dbo.LUOT_LUU_TRU;
--- Dùng chung | IX_Luot_n | Tra khóa n của bảng tạm #Luot khi sinh dữ liệu đo. [TMP-IX_Luot_n]
-    CREATE UNIQUE CLUSTERED INDEX IX_Luot_n ON #Luot(n);
-
-    -- Hạn giữ 30 phút. Mỗi phòng có ít nhất 1400 phút giữa các lần giữ lịch sử.
-    -- 100 lượt đang mở thuộc 100 phòng khác nhau. Lượt còn lại đã hết hạn.
-    SELECT l.ma_luot, p.ma_phong, p.ma_hang, l.n, m.luc_giu, ky.den, ky.di, bg.don_gia,
-           CONVERT(decimal(19,0), bg.don_gia * a.so_dem * cs.phan_tram / 100) AS muc_coc
-    INTO #Mau
-    FROM #Luot AS l
-    JOIN #Phong AS p ON p.stt = 1 + (l.n - 1) % @SoPhong
-    CROSS APPLY (SELECT DATEADD(minute, CASE WHEN l.n <= @SoGiuDangMo THEN -(l.n % 15) ELSE -7*(l.n+10) END, @Moc) AS luc_giu) AS m
-    CROSS APPLY (SELECT 1 + l.n % 14 AS dat_truoc, 1 + (l.n / 7) % 4 AS so_dem) AS a
-    CROSS APPLY (SELECT DATEADD(day, a.dat_truoc, CONVERT(date,m.luc_giu)) AS den,
-                        DATEADD(day, a.dat_truoc + a.so_dem, CONVERT(date,m.luc_giu)) AS di) AS ky
-    CROSS APPLY (SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.LICH_NGAY_LE AS ld WHERE ld.ngay_le >= ky.den AND ld.ngay_le < ky.di)
-                             THEN 'LE' ELSE 'THUONG' END AS loai) AS k
-    CROSS APPLY (SELECT CASE WHEN k.loai = 'LE' THEN 100 WHEN a.so_dem <= 2 OR a.dat_truoc <= 2 THEN 0 ELSE 30 END AS phan_tram) AS cs
-    JOIN dbo.BANG_GIA_PHONG AS bg ON bg.ma_hang = p.ma_hang AND bg.loai_dem = k.loai;
--- Dùng chung | IX_Mau_luot | Tra khóa ma_luot của bảng tạm #Mau khi sinh dữ liệu đo. [TMP-IX_Mau_luot]
-    CREATE UNIQUE CLUSTERED INDEX IX_Mau_luot ON #Mau(ma_luot);
-
-    INSERT dbo.DON_DAT_PHONG(ma_luot, ma_hang, ngay_den, ngay_di, trang_thai, thoi_diem_dong, ly_do_dong)
-    SELECT ma_luot, ma_hang, den, di,
-           CASE WHEN n <= @SoGiuDangMo THEN 'CHO_KHACH_XAC_NHAN' ELSE 'DA_HUY' END,
-           CASE WHEN n > @SoGiuDangMo THEN DATEADD(minute,30,luc_giu) END,
-           CASE WHEN n > @SoGiuDangMo THEN 'HET_HAN_GIU' END
-    FROM #Mau;
-
-    INSERT dbo.LUOT_GIU_PHONG(ma_don, ma_phong, ngay_den_giu, ngay_di_giu, ma_le_tan, luc_giu, don_gia_dem_da_bao,
-        muc_coc_da_bao, gio_dong_som, ly_do_ket_thuc)
-    SELECT d.ma_don, m.ma_phong, m.den, m.di, @NhanVien, m.luc_giu, m.don_gia, m.muc_coc,
-           NULL,
-           CASE WHEN m.n > @SoGiuDangMo THEN 'HET_HAN_GIU' END
-    FROM #Mau AS m JOIN dbo.v3_DON_DAT_PHONG AS d ON d.ma_luot = m.ma_luot;
-
-    IF (SELECT COUNT_BIG(*) FROM dbo.v3_DON_DAT_PHONG) <> @SoDon
-       OR (SELECT COUNT_BIG(*) FROM dbo.v3_LUOT_GIU_PHONG) <> @SoDon
-       OR (SELECT COUNT_BIG(*) FROM dbo.v3_LUOT_GIU_PHONG WHERE luc_ket_thuc IS NULL AND luc_giu <= @Moc AND luc_het_han > @Moc) <> @SoGiuDangMo
-       OR EXISTS (
-          SELECT 1 FROM dbo.v3_LUOT_GIU_PHONG AS g JOIN dbo.v3_DON_DAT_PHONG AS d ON d.ma_don = g.ma_don
-          JOIN dbo.PHONG AS p ON p.ma_phong = g.ma_phong
-          WHERE p.ma_hang <> d.ma_hang OR g.ngay_den_giu <> d.ngay_den OR g.ngay_di_giu <> d.ngay_di
-             OR g.muc_coc_da_bao <> CASE
-                 WHEN EXISTS (SELECT 1 FROM dbo.LICH_NGAY_LE AS l WHERE l.ngay_le >= d.ngay_den AND l.ngay_le < d.ngay_di)
-                      THEN g.tong_gia_da_bao
-                 WHEN DATEDIFF(day,d.ngay_den,d.ngay_di) <= 2 OR DATEDIFF(day,CONVERT(date,g.luc_giu),d.ngay_den) <= 2 THEN 0
-                 ELSE g.tong_gia_da_bao * 0.30 END
-       )
-        THROW 52406, N'Sai số dòng, dữ liệu liên kết hoặc mức cọc. Hủy toàn bộ lần sinh.', 1;
-
-    COMMIT TRANSACTION;
-    SELECT @Moc AS moc_gio_khach_san, @SoDon AS don_dat_phong, @SoDon AS luot_giu_phong,
-           @SoKhach AS khach_hang, @SoPhong AS phong, @SoGiuDangMo AS luot_giu_con_hieu_luc_tai_moc;
-END TRY
-BEGIN CATCH
-    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
-    THROW;
-END CATCH;
-INSERT #BuocNap VALUES (912);
-GO
--- TV2 | Kiểm tra cùng đơn | Xác nhận phải thuộc đơn của nguồn phương án trước khi bàn giao sang 003.
-IF EXISTS (
-    SELECT 1 FROM dbo.XAC_NHAN_DON AS x
-    JOIN dbo.v3_PHUONG_AN_DOI_PHONG AS p ON p.ma_phuong_an=x.ma_phuong_an
-    LEFT JOIN dbo.YEU_CAU_THAY_DOI AS y ON y.ma_yeu_cau_doi=p.ma_yeu_cau_doi
-    WHERE x.ma_don<>COALESCE(p.ma_don_truc_tiep,y.ma_don)
-)
-    THROW 53925,N'Xác nhận và phương án khác đơn. Dừng nạp.',1;
-IF (SELECT COUNT(*) FROM #BuocNap) <> CASE WHEN (SELECT benchmark FROM #VanDap)=1 THEN 1 ELSE 5 END
-    THROW 53924,N'Nạp chưa đủ các phần dữ liệu. Dựng lại trên DB QA mới.',1;
-EXEC sys.sp_updateextendedproperty @name=N'VanDap.002', @value=N'Da nap';
-GO
+SELECT @CheDo AS che_do,@Goc AS bat_dau,@NgayMoc AS ngay_moc,
+       (SELECT COUNT(*) FROM dbo.PHONG) so_phong,(SELECT COUNT(*) FROM dbo.DON_DAT_PHONG) so_don,
+       (SELECT COUNT(*) FROM dbo.CHANG_LUU_TRU) so_chang,(SELECT COUNT(*) FROM dbo.LUOT_GIU_PHONG) so_luot_giu,
+       (SELECT COUNT(*) FROM dbo.NHAT_KY_KIEM_TOAN) so_audit;
+SELECT trang_thai,COUNT(*) so_don FROM #Lich GROUP BY trang_thai ORDER BY trang_thai;
+IF @CheDo='DEMO'
+SELECT COALESCE(h.ten_hang,N'Tổng cộng') ten_hang,COUNT(DISTINCT l.ma_phong) so_phong,COUNT(*) don_da_o,
+        SUM(DATEDIFF(day,l.den,CASE WHEN l.di>@NgayMoc THEN @NgayMoc ELSE l.di END)) dem_trong_90_ngay,
+        CONVERT(decimal(6,2),100.0*SUM(DATEDIFF(day,l.den,CASE WHEN l.di>@NgayMoc THEN @NgayMoc ELSE l.di END))/(90*COUNT(DISTINCT l.ma_phong))) cong_suat_pct
+ FROM #Lich l JOIN dbo.HANG_PHONG h ON h.ma_hang=l.ma_hang WHERE l.trang_thai IN('DA_TRA','DANG_O') GROUP BY GROUPING SETS ((h.ten_hang),()) ORDER BY GROUPING(h.ten_hang),h.ten_hang;
+DROP TABLE #TatToan,#Nhom,#Lich,#DanhPhong;

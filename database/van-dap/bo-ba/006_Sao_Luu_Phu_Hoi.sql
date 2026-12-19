@@ -1,29 +1,22 @@
--- 006 | SAO LƯU VÀ PHỤC HỒI SAU KHI XÓA NHẦM
--- Chuẩn bị: DB VanDap_Fixture_SaoLuu đã chạy 001 → 002 → 003 mặc định.
--- Trong SSMS: chọn đúng DB trên, F5 nguyên file. Chỉ xóa một khách giả do file tạo.
--- Phục hồi sang DB mới; không dùng WITH REPLACE, không ghi đè DB nguồn.
-SET NOEXEC OFF;
-GO
+﻿-- 006 | TV5. Dùng DB QA trống đã cài 001 và 003, có quyền BACKUP/RESTORE.
+-- @Chay=1 tạo đúng một khách giả, COPY_ONLY, xóa dòng giả và phục hồi bản sao sang DB mới.
+-- File backup và DB phục hồi được giữ để đối chiếu. Không chạy trên DB có dữ liệu.
+DECLARE @Chay bit=0;
+IF @Chay=0 BEGIN PRINT N'006: đặt @Chay=1 trên DB QA trống.'; RETURN; END;
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
-SET IMPLICIT_TRANSACTIONS OFF;
 SET QUOTED_IDENTIFIER ON;
-SET ANSI_NULLS ON;
-SET ANSI_PADDING ON;
-SET ANSI_WARNINGS ON;
 SET ARITHABORT ON;
-SET CONCAT_NULL_YIELDS_NULL ON;
-SET NUMERIC_ROUNDABORT OFF;
+IF DB_ID()<=4 OR @@TRANCOUNT<>0 OR (2 & @@OPTIONS)=2 OR NOT EXISTS(
+ SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'HotelBooking.VanDap.003' AND CONVERT(nvarchar(40),value)=N'25-v3')
+ THROW 56100,N'Chọn DB QA riêng đã cài 001 và 003 bản 25.',1;
 
-IF DB_NAME() <> N'VanDap_Fixture_SaoLuu' OR @@TRANCOUNT <> 0
-    THROW 53800, N'Chọn VanDap_Fixture_SaoLuu trong một tab New Query trước khi chạy.', 1;
-IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'VanDap.003' AND CONVERT(nvarchar(100),value)=N'Hoan tat')
-   OR OBJECT_ID(N'dbo.KHACH_HANG',N'U') IS NULL
-    THROW 53801, N'Chưa nạp 001 → 002 → 003 cho database sao lưu.', 1;
+IF EXISTS(SELECT 1 FROM sys.dm_db_partition_stats s JOIN sys.tables t ON t.object_id=s.object_id WHERE s.index_id IN(0,1) AND s.row_count>0)
+ THROW 56120,N'Nguồn demo sao lưu phải là DB QA chưa có dữ liệu.',1;
 
 DECLARE @DbNguon sysname = DB_NAME();
 DECLARE @Tek varchar(32) = REPLACE(CONVERT(varchar(36), NEWID()), '-', '');
-DECLARE @DbPhucHoi sysname = CONCAT(N'VanDap_PhucHoi_', CONVERT(char(8), GETDATE(),112), N'_', LEFT(@Tek,8));
+DECLARE @DbPhucHoi sysname = CONCAT(N'HotelVD30_PhucHoi_', CONVERT(char(8), GETDATE(),112), N'_', LEFT(@Tek,8));
 DECLARE @ThuMucBak nvarchar(4000) = CONVERT(nvarchar(4000), SERVERPROPERTY('InstanceDefaultBackupPath'));
 DECLARE @ThuMucData nvarchar(4000) = CONVERT(nvarchar(4000), SERVERPROPERTY('InstanceDefaultDataPath'));
 DECLARE @ThuMucLog nvarchar(4000) = CONVERT(nvarchar(4000), SERVERPROPERTY('InstanceDefaultLogPath'));
@@ -47,6 +40,7 @@ DECLARE @DienThoai varchar(20) = CONCAT('00', RIGHT(CONCAT('0000000000',
 DECLARE @MaKhach int, @Truoc int, @SauXoa int, @SauPhucHoi int;
 
 -- [B1] Tạo một dòng minh họa trong bảng thật của bộ vấn đáp.
+BEGIN TRY
 INSERT dbo.KHACH_HANG(ho_ten,so_dien_thoai,email,trang_thai)
 VALUES(N'Khách giả phục hồi',@DienThoai,@Email,'HOAT_DONG');
 SET @MaKhach=CONVERT(int,SCOPE_IDENTITY());
@@ -79,3 +73,8 @@ IF @SauPhucHoi<>1 THROW 53807,N'Không tìm thấy dòng khách giả trong DB p
 -- [MINH-CHUNG] Chụp lưới này khi vấn đáp: 1 → 0 → 1.
 SELECT @Truoc AS truoc_xoa, @SauXoa AS sau_xoa, @SauPhucHoi AS sau_phuc_hoi,
        @MaKhach AS ma_khach_minh_hoa, @DbNguon AS db_nguon, @DbPhucHoi AS db_phuc_hoi, @Bak AS file_backup;
+
+END TRY BEGIN CATCH
+ IF @MaKhach IS NOT NULL DELETE dbo.KHACH_HANG WHERE ma_khach=@MaKhach AND email=@Email;
+ THROW;
+END CATCH;

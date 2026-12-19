@@ -4,6 +4,8 @@ Mốc main 294d40d4ea7d5fcd1c4b53fdce06bc66f7c792d1. Tệp này ghi cách tái l
 
 ## Dựng và hồi quy
 
+Để xem bộ cài 39 bảng ở các đường dẫn dưới đây, mở [worktree lịch sử trước khi thay bộ vấn đáp](https://github.com/YaksaNouzen/Prj_Database_DatPhong/tree/3f8cc5a9195c064e559a1447a1bc792d1a8d3adc). Riêng FixtureRunner yêu cầu checkout sạch có đúng mốc QA 294d40d4 đã nêu ở trên và sẽ từ chối khi thư mục database khác mốc đó.
+
 Trên instance thử đã xác nhận, tạo mỗi fixture trống mới với hậu tố chữ/số riêng dưới tiền tố VanDap_Fixture_BR_Ch4QA_. Kiểm tên DB chưa tồn tại trước khi tạo. Trong mỗi DB, cài lần lượt 001, 002, 003 từ database/van-dap/bo-ba/ rồi database/triggers/000_Bao_Ve_Quy_Tac_Nghiep_Vu.sql bằng từng kết nối riêng. Giữ chế độ mặc định của fixture. Với sqlcmd dùng -E -C -I -b -f 65001, chỉ định -S và -d rõ trên từng lần gọi. Dừng khi lệnh cài trả mã khác 0.
 
 Chạy database/triggers/tests/QA_MocHuyGiaVaGiu.sql trên fixture hồi quy riêng. PASS đòi hỏi script phát dòng PASS và sqlcmd trả 0. Lưu tên fixture, kết quả mốc hoàn 48/24 giờ, 29:59/30:00, giá/cọc và một dòng audit đổi hạng. Bắt đầu mỗi tab bằng SELECT DB_NAME() AS db, @@SPID AS spid, SYSDATETIMEOFFSET() AS observed_at.
