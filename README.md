@@ -4,7 +4,7 @@
 
 ## Bắt đầu
 
-1. Đọc [đặc tả nghiệp vụ](docs/requirements.md) và chốt các tình huống liên quan đến giữ chỗ, đổi phòng và gộp hóa đơn.
+1. Đọc [thiết kế và đặc tả HotelBooking 25 bảng](docs/HotelBooking_25_Bang_Ban_Tinh_Gon.md), rồi mở [bộ SQL vấn đáp hiện hành](database/van-dap/bo-ba/README.md). [Đặc tả gốc](docs/requirements.md) thuộc hồ sơ lịch sử.
 2. Xem [phân công](CONTRIBUTING.md), tạo nhánh riêng và làm ERD, lược đồ quan hệ, chuẩn hóa cho phần mình theo [mẫu thiết kế](docs/design/README.md).
 3. Cả nhóm review ERD tổng và chốt khóa dùng chung. Sau đó dùng [khung SQL Server](database/README.md) để tạo CSDL phát triển và thêm DDL theo thứ tự phụ thuộc.
 

@@ -1,166 +1,57 @@
--- TV2 | Demo hai phiên giữ cùng phòng. Chạy nguyên file một lần SAU 001 → 002 → 003.
--- Chỉ dành cho bản vấn đáp chạy riêng có tên VanDap_Fixture_DongThoi hoặc ..._QA / ..._<tên>.
--- Bốn lệnh chạy demo nằm trong chú thích ở cuối file, không tự chạy khi bấm F5.
-SET NOEXEC OFF;
-GO
-IF NOT (DB_NAME() = N'VanDap_Fixture_DongThoi' OR DB_NAME() LIKE N'VanDap[_]Fixture[_]DongThoi[_]%')
-   OR OBJECT_ID(N'dbo.usp_TV2_GiuPhong', N'P') IS NULL
-   OR OBJECT_ID(N'dbo.ufn_TV2_PhongTrongTheoKy', N'IF') IS NULL
-   OR NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'VanDap.003' AND CONVERT(nvarchar(100),value)=N'Hoan tat')
-BEGIN
-    RAISERROR(N'Chọn database VanDap_Fixture_DongThoi đã chạy 001 → 002 → 003 (mặc định).',16,1);
-    SET NOEXEC ON;
-END;
-GO
+﻿-- 004 | TV2, BR03–04. Dùng một DB QA trống đã cài 001 và 003.
+-- Chạy CHUAN_BI một lần. Mở hai tab, chọn A và B với cùng @GioChay (giờ SQL Server, sắp tới).
+-- Sau đó chạy KIEM. Hai đơn cùng kỳ, hai phiên gọi đúng usp_TV2_GiuPhong.
+-- Fixture được giữ trong QA để trình bày, dùng DB QA mới để lặp lại. Mặc định chỉ hiện hướng dẫn.
+DECLARE @Pha varchar(12)='HUONG_DAN', @GioChay time(0)=NULL;
+IF @Pha='HUONG_DAN'
+BEGIN PRINT N'Chọn CHUAN_BI, A/B (cùng giờ), rồi KIEM trên DB QA riêng.'; RETURN; END;
+SET NOCOUNT ON;
 SET XACT_ABORT ON;
-SET IMPLICIT_TRANSACTIONS OFF;
 SET QUOTED_IDENTIFIER ON;
-SET ANSI_NULLS ON;
-SET ANSI_PADDING ON;
-SET ANSI_WARNINGS ON;
 SET ARITHABORT ON;
-SET CONCAT_NULL_YIELDS_NULL ON;
-SET NUMERIC_ROUNDABORT OFF;
+IF DB_ID()<=4 OR @@TRANCOUNT<>0 OR (2 & @@OPTIONS)=2 OR NOT EXISTS(
+ SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'HotelBooking.VanDap.003' AND CONVERT(nvarchar(40),value)=N'25-v3')
+ THROW 56100,N'Chọn DB QA riêng đã cài 001 và 003 bản 25.',1;
 
--- [CHUAN-BI] Thêm phòng và 4 đơn chỉ dành cho lab; không đổi bảng, FK hay procedure thật.
-IF NOT EXISTS (SELECT 1 FROM dbo.PHONG WHERE so_phong=N'VD-ĐỒNG-THỜI')
+DECLARE @Phong int=(SELECT ma_phong FROM dbo.PHONG WHERE so_phong=N'QA30-RACE'),@Don int,@Nguoi int;
+IF @Pha='CHUAN_BI'
 BEGIN
-    BEGIN TRY
-        BEGIN TRAN;
-        DECLARE @Hang int = (SELECT ma_hang FROM dbo.HANG_PHONG WHERE ten_hang=N'Standard Bay View');
-        IF @Hang IS NULL OR (SELECT COUNT(*) FROM dbo.LUOT_LUU_TRU WHERE ma_luot IN(1,2))<>2
-            THROW 53700,N'Không tìm thấy dữ liệu fixture mặc định của 002.',1;
+ IF EXISTS(SELECT 1 FROM sys.dm_db_partition_stats s JOIN sys.tables t ON t.object_id=s.object_id WHERE s.index_id IN(0,1) AND s.row_count>0)
+ THROW 56101,N'Chuẩn bị trên DB QA mới, chưa có dữ liệu.',1;
+ DECLARE @Vai int,@Hang int,@Khach int,@Luot int,@HomNay date=CONVERT(date,SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time');
+ BEGIN TRY BEGIN TRAN;
 
-        INSERT dbo.PHONG(so_phong,ma_hang,trang_thai_kinh_doanh)
-        VALUES(N'VD-ĐỒNG-THỜI',@Hang,'DANG_KINH_DOANH');
-
-        SET IDENTITY_INSERT dbo.DON_DAT_PHONG ON;
-        INSERT dbo.DON_DAT_PHONG(ma_don,ma_luot,ma_hang,ngay_den,ngay_di,trang_thai)
-        VALUES (91001,1,@Hang,'20990610','20990612','CHO_XEP'),
-               (91002,2,@Hang,'20990610','20990612','CHO_XEP'),
-               (91003,1,@Hang,'20990620','20990622','CHO_XEP'),
-               (91004,2,@Hang,'20990620','20990622','CHO_XEP');
-        SET IDENTITY_INSERT dbo.DON_DAT_PHONG OFF;
-        COMMIT;
-    END TRY
-    BEGIN CATCH
-        IF XACT_STATE()<>0 ROLLBACK;
-        SET IDENTITY_INSERT dbo.DON_DAT_PHONG OFF;
-        THROW;
-    END CATCH;
+ INSERT dbo.NHAN_VIEN(ho_ten,trang_thai,ma_vai_tro,sql_login) VALUES(N'QA lễ tân','HOAT_DONG','LE_TAN',N'QA30RACE'); SET @Nguoi=SCOPE_IDENTITY();
+ INSERT dbo.KHACH_HANG(ho_ten,so_dien_thoai,trang_thai) VALUES(N'QA khách','0000000304','HOAT_DONG'); SET @Khach=SCOPE_IDENTITY();
+ INSERT dbo.LUOT_LUU_TRU(ma_khach) VALUES(@Khach); SET @Luot=SCOPE_IDENTITY();
+ INSERT dbo.HANG_PHONG(ten_hang,trang_thai,gia_co_so_dem) VALUES(N'QA Standard','MO_BAN',1350000); SET @Hang=SCOPE_IDENTITY();
+ INSERT dbo.PHONG(so_phong,ma_hang,trang_thai_kinh_doanh) VALUES(N'QA30-RACE',@Hang,'DANG_KINH_DOANH');
+ INSERT dbo.DON_DAT_PHONG(ma_luot,ma_hang,ngay_den,ngay_di)
+ VALUES(@Luot,@Hang,DATEADD(day,1,@HomNay),DATEADD(day,3,@HomNay)),(@Luot,@Hang,DATEADD(day,1,@HomNay),DATEADD(day,3,@HomNay));
+ COMMIT; PRINT N'004: Đã chuẩn bị một phòng, hai đơn cùng kỳ.';
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK; THROW; END CATCH;
+ RETURN;
 END;
-GO
-
--- [TRUOC] Mô phỏng phiên bản chưa dùng khóa phòng. Dùng hàm tra lịch và bảng thật của bộ vấn đáp.
--- Không thay thế dbo.usp_TV2_GiuPhong.
-CREATE OR ALTER PROCEDURE dbo.usp_VD_GiuPhong_TruocKhoa
-    @MaDon int, @TamDung bit
-AS
+IF @Phong IS NULL THROW 56102,N'Chưa chạy CHUAN_BI.',1;
+IF @Pha IN('A','B')
 BEGIN
-    SET NOCOUNT ON;
-    SET XACT_ABORT ON;
-    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
-
-    IF NOT (DB_NAME()=N'VanDap_Fixture_DongThoi' OR DB_NAME() LIKE N'VanDap[_]Fixture[_]DongThoi[_]%')
-       OR @MaDon IS NULL OR @MaDon NOT IN (91001,91002) OR @@TRANCOUNT<>0
-        THROW 53701,N'Lệnh minh họa chỉ dùng cho hai đơn thử trên DB Đồng Thời.',1;
-
-    BEGIN TRY
-        BEGIN TRAN;
-        DECLARE @Phong int, @Hang int, @Den date, @Di date;
-        DECLARE @Moc datetime2(7) =
-            CONVERT(datetime2(7),SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time');
-
-        SELECT @Phong=ma_phong FROM dbo.PHONG WHERE so_phong=N'VD-ĐỒNG-THỜI';
-        SELECT @Hang=ma_hang,@Den=ngay_den,@Di=ngay_di
-        FROM dbo.v3_DON_DAT_PHONG WHERE ma_don=@MaDon AND trang_thai='CHO_XEP';
-
-        IF NOT EXISTS (SELECT 1 FROM dbo.ufn_TV2_PhongTrongTheoKy(@Hang,@Den,@Di,@Moc,NULL) WHERE ma_phong=@Phong)
-            THROW 53702,N'Phòng không trống hoặc đơn thử này đã chạy.',1;
-
-        -- A tạm dừng sau khi đã thấy phòng trống nhưng CHƯA ghi lượt giữ.
-        DECLARE @Phien int = @@SPID;
-        RAISERROR(N'Phiên %d: đơn %d đã thấy phòng trống.',10,1,@Phien,@MaDon) WITH NOWAIT;
-        IF @TamDung=1 WAITFOR DELAY '00:00:25';
-
-        DECLARE @LucGiu datetime2(0) = CONVERT(datetime2(0),CONVERT(char(19),
-            CONVERT(datetime2(7),SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time'),126),126);
-
-        INSERT dbo.LUOT_GIU_PHONG(ma_don,ma_phong,ngay_den_giu,ngay_di_giu,
-                                 ma_le_tan,luc_giu,don_gia_dem_da_bao,muc_coc_da_bao)
-        VALUES(@MaDon,@Phong,@Den,@Di,1,@LucGiu,1350000,0);
-
-        UPDATE dbo.DON_DAT_PHONG SET trang_thai='CHO_KHACH_XAC_NHAN',ma_phong_du_kien=@Phong
-        WHERE ma_don=@MaDon;
-
-        COMMIT;
-        SELECT @@SPID AS phien,@MaDon AS ma_don,N'Đã ghi lượt giữ' AS ket_qua;
-    END TRY
-    BEGIN CATCH
-        IF XACT_STATE()<>0 ROLLBACK;
-        THROW;
-    END CATCH;
+ IF @GioChay IS NULL OR @GioChay<=CONVERT(time(0),GETDATE()) OR DATEDIFF(second,CONVERT(time(0),GETDATE()),@GioChay)>120
+ THROW 56103,N'Chọn giờ SQL Server trong 120 giây tới, giống nhau ở hai tab.',1;
+ SELECT @Don=CASE WHEN @Pha='A' THEN MIN(ma_don) ELSE MAX(ma_don) END FROM dbo.DON_DAT_PHONG WHERE ma_hang=(SELECT ma_hang FROM dbo.PHONG WHERE ma_phong=@Phong);
+ SELECT @Nguoi=ma_nhan_vien FROM dbo.NHAN_VIEN WHERE sql_login=N'QA30RACE';
+ SELECT @@SPID AS phien,@Pha AS tab,@Don AS ma_don,@GioChay AS moc_chung;
+ DECLARE @LucBatDau char(8)=CONVERT(char(8),@GioChay,108);
+ WAITFOR TIME @LucBatDau;
+ BEGIN TRY
+  EXEC dbo.usp_TV2_GiuPhong @Don,@Phong,@Nguoi;
+  SELECT @@SPID AS phien,N'GIỮ THÀNH CÔNG' AS ket_qua;
+ END TRY BEGIN CATCH
+  IF ERROR_NUMBER()<>53006 THROW;
+  SELECT @@SPID AS phien,ERROR_NUMBER() AS ma_loi,N'PHÒNG ĐÃ BỊ GIỮ' AS ket_qua;
+ END CATCH;
+ RETURN;
 END;
-GO
-
--- [SAU] Chạy chính procedure gốc của 003. Lớp bọc chỉ chọn ID thử và hiện kết quả dễ đọc.
-CREATE OR ALTER PROCEDURE dbo.usp_VD_GiuPhong_SauKhoa
-    @MaDon int
-AS
-BEGIN
-    SET NOCOUNT ON;
-    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
-    IF NOT (DB_NAME()=N'VanDap_Fixture_DongThoi' OR DB_NAME() LIKE N'VanDap[_]Fixture[_]DongThoi[_]%')
-       OR @MaDon IS NULL OR @MaDon NOT IN(91003,91004) OR @@TRANCOUNT<>0
-        THROW 53703,N'Chỉ dùng đơn thử ở DB Đồng Thời.',1;
-
-    DECLARE @Phong int = (SELECT ma_phong FROM dbo.PHONG WHERE so_phong=N'VD-ĐỒNG-THỜI');
-    IF @Phong IS NULL THROW 53704,N'Chưa nạp dữ liệu 004.',1;
-    BEGIN TRY
-        EXEC dbo.usp_TV2_GiuPhong @MaDon=@MaDon,@MaPhong=@Phong,@MaLeTan=1;
-        SELECT @@SPID AS phien,@MaDon AS ma_don,N'Đã ghi lượt giữ' AS ket_qua;
-    END TRY
-    BEGIN CATCH
-        IF ERROR_NUMBER()<>53006 THROW;
-        SELECT @@SPID AS phien,@MaDon AS ma_don,ERROR_NUMBER() AS ma_loi,
-               N'Từ chối: phòng đã bị giữ cho kỳ này.' AS ket_qua;
-    END CATCH;
-END;
-GO
-
--- [KET-QUA] Chỉ xem hai cặp đơn thử, không xem lẫn dữ liệu ứng dụng.
-SELECT CASE WHEN d.ma_don<91003 THEN N'Trước khóa' ELSE N'Sau khóa' END AS ca,
-       d.ma_don,d.trang_thai,p.so_phong,g.ma_giu,g.ngay_den_giu,g.ngay_di_giu
-FROM dbo.v3_DON_DAT_PHONG AS d
-LEFT JOIN dbo.v3_LUOT_GIU_PHONG AS g ON g.ma_don=d.ma_don
-LEFT JOIN dbo.PHONG AS p ON p.ma_phong=g.ma_phong
-WHERE d.ma_don BETWEEN 91001 AND 91004
-ORDER BY d.ma_don;
-
-SELECT COUNT(CASE WHEN ma_don IN(91001,91002) THEN 1 END) AS so_luot_truoc,
-       COUNT(CASE WHEN ma_don IN(91003,91004) THEN 1 END) AS so_luot_sau
-FROM dbo.v3_LUOT_GIU_PHONG WHERE ma_don BETWEEN 91001 AND 91004;
-GO
-SET NOEXEC OFF;
-GO
-/*
--- Các lệnh này chỉ là mẫu để COPY sang hai cửa sổ New Query (cùng DB).
-
--- TRƯỚC A: chạy trước, chờ Messages hiện "đã thấy phòng trống".
-EXEC dbo.usp_VD_GiuPhong_TruocKhoa @MaDon=91001,@TamDung=1;
-
--- TRƯỚC B: bấm F5 trong 25 giây lúc A còn chờ.
-EXEC dbo.usp_VD_GiuPhong_TruocKhoa @MaDon=91002,@TamDung=0;
-
--- SAU A và SAU B: chọn cùng một giờ sắp tới, sửa hai lệnh WAITFOR giống nhau.
--- Ví dụ đồng hồ SQL Server 18:56:20 thì đặt 18:57:00. SELECT SYSDATETIME(); để xem giờ.
--- SAU A:
-WAITFOR TIME '18:57:00';
-EXEC dbo.usp_VD_GiuPhong_SauKhoa @MaDon=91003;
-
--- SAU B:
-WAITFOR TIME '18:57:00';
-EXEC dbo.usp_VD_GiuPhong_SauKhoa @MaDon=91004;
-
--- Đợi cả hai xong, bôi đen hai SELECT tại [KET-QUA] để xem 2 → 1.
-*/
+IF @Pha<>'KIEM' THROW 56104,N'Pha không hợp lệ.',1;
+IF (SELECT COUNT(*) FROM dbo.LUOT_GIU_PHONG WHERE ma_phong=@Phong)<>1
+ THROW 56105,N'Không có đúng một lượt giữ từ hai phiên.',1;
+SELECT N'PASS: một lượt giữ' AS ket_qua,ma_giu,ma_don,ma_phong FROM dbo.LUOT_GIU_PHONG WHERE ma_phong=@Phong;

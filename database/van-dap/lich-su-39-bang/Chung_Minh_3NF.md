@@ -361,7 +361,7 @@ Chạy 001, 002, 003 bằng ba lần gọi sqlcmd riêng với -b -f 65001 -C tr
 - 004 dựng thành công phần minh họa hai phiên, 005 thử quyền thành công. 006 chạy bằng bản sao thay riêng tên DB đích sang QA, xác minh bản ghi 1 → 0 → 1 sau khôi phục. Không chạy lại hai phiên minh họa giữ phòng cũ của 004.
 - Phạm vi kết luận là chuẩn hóa dưới các giả định nghiệp vụ ở từng bảng. Ma trận thực thi đủ 41 BR là phần đánh giá riêng.
 
-Nguồn: [đặc tả nghiệp vụ](../../../docs/requirements.md), [báo cáo rà soát ban đầu](../../../docs/bao-cao/Ra_Soat_3NF_Va_41_Quy_Tac_Nghiep_Vu.md), [DDL ứng viên](001_Luoc_Do_Chung.sql), [các ca kiểm thử](003_Nghiep_Vu_Chung.sql).
+Nguồn: [đặc tả nghiệp vụ](../../../docs/requirements.md), [ma trận minh chứng Chương 4](../../../docs/bao-cao/Minh_Chung_Rang_Buoc_Nghiep_Vu_Chuong_4.md), [DDL ứng viên](https://github.com/YaksaNouzen/Prj_Database_DatPhong/blob/3f8cc5a9195c064e559a1447a1bc792d1a8d3adc/database/van-dap/bo-ba/001_Luoc_Do_Chung.sql), [các ca kiểm thử](https://github.com/YaksaNouzen/Prj_Database_DatPhong/blob/3f8cc5a9195c064e559a1447a1bc792d1a8d3adc/database/van-dap/bo-ba/003_Nghiep_Vu_Chung.sql).
 
 ## Quyết toán cuối kỳ — phiên bản VD-3NF-2
 

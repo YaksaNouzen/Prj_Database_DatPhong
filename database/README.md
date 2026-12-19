@@ -1,5 +1,7 @@
 # Khung SQL Server
 
+Bộ vấn đáp hiện hành nằm tại [van-dap/bo-ba](van-dap/bo-ba/README.md) và dùng thiết kế 25 bảng. Xem [hồ sơ lịch sử 39 bảng](van-dap/lich-su-39-bang/README.md) để tái lập kiểm thử cũ.
+
 ## Tạo CSDL phát triển trong SSMS
 
 Mở `00_create_database.sql` trong SSMS, kết nối instance SQL Server dành cho đồ án rồi bấm **Execute**. Tài khoản cần quyền tạo CSDL nếu instance chưa có `HotelBooking`. Script tạo CSDL khi cần và chuyển cửa sổ đang chạy sang CSDL đó. Nếu đã có CSDL cùng tên, hãy xác nhận đó là CSDL phát triển của nhóm trước khi chạy các script DDL sau này.
